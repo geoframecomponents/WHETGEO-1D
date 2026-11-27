@@ -45,8 +45,9 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 
 	public void testHeatDiffusion() throws Exception {
 
-		String startDate = "2013-12-15 01:00";
-		String endDate = "2014-12-15 01:00";
+		// same simulation period as the original NetCDF test TestHeatDiffusion
+		String startDate = "2015-01-15 00:00";
+		String endDate = "2015-12-15 00:00";
 		String inputsPath = getRes("/input/gpkg/HeatDiffusion.gpkg");
 		String outputsPath = getTmpPath("HeatDiffusion_output", "gpkg");
 		Files.deleteIfExists(Path.of(outputsPath));
@@ -55,7 +56,7 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 		inputsHandler.read();
 
 		var topBC = IBoundaryCondition.DiffusionBoundaryConditionType.TOP_DIRICHLET;
-		var bottomBC = IBoundaryCondition.DiffusionBoundaryConditionType.BOTTOM_NEUMANN;
+		var bottomBC = IBoundaryCondition.DiffusionBoundaryConditionType.BOTTOM_DIRICHLET;
 
 		HeatDiffusionSolver1D solver = new HeatDiffusionSolver1D();
 
@@ -97,9 +98,9 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 		solver.stationID = 0;
 
 		try (inputsHandler;
-			var topBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_bottom_interface", startDate,
+			var topBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_top_interface", startDate,
 				endDate, 1000);
-				var bottomBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_top_interface",
+				var bottomBCIterator = inputsHandler.iterateTimeseries("timeseries_temperature_bottom_interface",
 						startDate, endDate, 1000);
 				var writer = new Whetgeo1DOutputsHandler(outputsPath, 500)) {
 
@@ -152,10 +153,12 @@ public class TestHeatDiffusionGpkg extends WGTestCase {
 			QueryResult result = db.getTableRecordsMapFromRawSql(sql, -1);
 			assertEquals(-29.975, ((Number) result.data.get(0)[0]).doubleValue(), 0);
 			assertEquals(-0.025, ((Number) result.data.get(1)[0]).doubleValue(), 0);
-			assertEquals(1068.7785001837876, ((Number) result.data.get(0)[1]).doubleValue(), 0.0001);
-			assertEquals(285.1552027413406, ((Number) result.data.get(1)[1]).doubleValue(), 0.0001);
-			assertEquals(1.3129997785765049E8, ((Number) result.data.get(0)[2]).doubleValue(), 0.0001);
-			assertEquals(8226205.610392944, ((Number) result.data.get(1)[2]).doubleValue(), 0.0001);
+			// values cross-checked against the output of the NetCDF test TestHeatDiffusion
+			// (all daily timesteps and cells agree within 1e-10 K)
+			assertEquals(285.1525674518061, ((Number) result.data.get(0)[1]).doubleValue(), 0.0001);
+			assertEquals(298.0396254042633, ((Number) result.data.get(1)[1]).doubleValue(), 0.0001);
+			assertEquals(8225612.88638058, ((Number) result.data.get(0)[2]).doubleValue(), 0.0001);
+			assertEquals(10246702.06924912, ((Number) result.data.get(1)[2]).doubleValue(), 0.0001);
 		}
 
 	}
