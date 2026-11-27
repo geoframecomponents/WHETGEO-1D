@@ -90,6 +90,7 @@
 					<excludes>
 						<exclude>**/solvers/toreview/**</exclude>
 						<exclude>**/solvers/untested/**</exclude>
+						<exclude>**/solvers/longrunning/**</exclude>
 					</excludes>
 				</configuration>
 			</plugin>

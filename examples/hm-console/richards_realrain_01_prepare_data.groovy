@@ -10,7 +10,7 @@ import org.geoframe.whetgeo1d.io.Whetgeo1DInputsHandler
 def workspace = "/home/hydrologis/storage/lavori_tmp/UNITN/WHETGEO1D/"
 def dataFolder = workspace + "richards_rain/" as File
 def gpkg = dataFolder.absolutePath + "/richards_rain.gpkg"
-def topBcCsv = workspace + "data/precip.csv"
+def topBcCsv = workspace + "data/whetgeo/precip.csv"
 def startDate = "2015-01-15 00:00"
 def endDate = "2015-12-15 00:00"
 
