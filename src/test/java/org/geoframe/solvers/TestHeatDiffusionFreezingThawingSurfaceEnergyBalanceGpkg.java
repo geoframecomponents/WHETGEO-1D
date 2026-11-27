@@ -17,7 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package org.geoframe.solvers.toreview;
+package org.geoframe.solvers;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,9 +26,9 @@ import java.util.Map;
 
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
-import org.geoframe.whetgeo1d.solvers.HeatDiffusionSolverWithFreezingThawingWithSurfaceEnergyBalance1D;
 import org.geoframe.whetgeo1d.io.Whetgeo1DInputsHandler;
 import org.geoframe.whetgeo1d.io.Whetgeo1DOutputsHandler;
+import org.geoframe.whetgeo1d.solvers.HeatDiffusionSolverWithFreezingThawingWithSurfaceEnergyBalance1D;
 import org.hortonmachine.gears.utils.time.ETimeUtilities;
 
 /**
@@ -36,17 +36,36 @@ import org.hortonmachine.gears.utils.time.ETimeUtilities;
  * using GeoPackage inputs and outputs via {@link Whetgeo1DInputsHandler} /
  * {@link Whetgeo1DOutputsHandler}.
  *
- * @author Niccolo' Tubini, Andrea Antonello (https://g-ant.eu)
+ * <p>
+ * Scenario: a saturated 600 cell column with an insulated (no flux) bottom, 
+ * over one winter cycle. The soil is unfrozen at the start, freezes
+ * from 2003-01-04, thaws and refreezes in February and is ice free again from
+ * 2003-03-24, so the freezing equation of state is used in both directions.
+ *
+ * <p>
+ * The output is compared against
+ * {@code /output/Check_HeatDiffusionFreezingThawingSurfaceEnergyBalance.gpkg}:
+ * the output of a whole year run of this same setup, accepted as correct and
+ * cut to the test window. To keep the file small, the column (state and flux)
+ * keeps only the daily step at 01:00, while the surface scalars keep every
+ * saved step (every 6 hours), so that the daily cycle of the forcing is
+ * covered. An error at any step carries over to the following states, so the
+ * daily column check still catches it.
+ *
+ * @author Niccolo' Tubini
+ * @author Andrea Antonello (https://g-ant.eu)
  */
 public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalanceGpkg extends WGTestCase {
+
+	/** Saved timestamps in the window: 4 per day for 90 days. */
+	private static final int EXPECTED_TIMESTAMPS = 360;
 
 	public void testHeatDiffusionFreezingThawingSurfaceEnergyBalance() throws Exception {
 
 		String startDate = "2003-01-01 01:00";
-		String endDate = "2004-01-01 00:00";
-		String folder = "/home/hydrologis/TMP/UNITN/whetgeo1d/TestHeatDiffusionFreezingThawingSurfaceEnergyBalance/";
-		String inputsPath = folder + "HeatDiffusionSurfaceEnergyBalance.gpkg";
-		String outputsPath =folder + "HeatDiffusionFreezingThawingSurfaceEnergyBalance_output.gpkg";
+		String endDate = "2003-04-01 00:00";
+		String inputsPath = getRes("/input/gpkg/HeatDiffusionSurfaceEnergyBalance.gpkg");
+		String outputsPath = getTmpPath("HeatDiffusionFreezingThawingSurfaceEnergyBalance_output", ".gpkg");
 		Files.deleteIfExists(Path.of(outputsPath));
 
 		var bottomBC = DiffusionBoundaryConditionType.BOTTOM_NEUMANN;
@@ -114,13 +133,9 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalanceGpkg extends WG
 
 			writer.writeIntervalMinutes = 60 * 6; // write every 6 hours
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
+			// the top has no boundary condition type
+			writer.describe(inputsHandler, null, bottomBC);
 
-			int iterCount = 0;
 			while (airTIter.next()) {
 				swIter.next();
 				lwIter.next();
@@ -136,10 +151,6 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalanceGpkg extends WG
 				solver.inWindVelocity = Map.of(solver.stationID, windIter.values());
 				solver.inBottomBC = Map.of(solver.stationID, bottomBCIter.values());
 				solver.inCurrentDate = ETimeUtilities.INSTANCE.TIME_FORMATTER_UTC.format(new Date(timestamp));
-				iterCount++;
-				if (iterCount % 100 == 0) {
-					System.out.println(iterCount + ") Solving for timestamp: " + solver.inCurrentDate);
-				}
 				solver.solve();
 
 				writer.timestamp = timestamp;
@@ -160,5 +171,23 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalanceGpkg extends WG
 				writer.write();
 			}
 		} // all iterators and writer closed here
+
+		/*
+		 * ASSERT
+		 */
+		String timestamps = "select distinct timestamp from " + Whetgeo1DOutputsHandler.TABLE_OUTPUT_STATE;
+		assertEquals("saved timestamps", EXPECTED_TIMESTAMPS, readRows(outputsPath, timestamps).size());
+
+		// the reference keeps the column only at the daily step at 01:00 UTC
+		assertOutputMatchesReference(outputsPath, "Check_HeatDiffusionFreezingThawingSurfaceEnergyBalance.gpkg",
+				"(timestamp / 3600000) % 24 = 1");
+
+		// the window must cover the whole winter cycle: ice forms, then melts completely
+		String table = Whetgeo1DOutputsHandler.TABLE_OUTPUT_STATE;
+		double maxIce = readRows(outputsPath, "select 'max', max(ice_content) from " + table).get("max")[0];
+		assertTrue("no ice formed in the test window", maxIce > 0.01);
+		double lastIce = readRows(outputsPath, "select 'max', max(ice_content) from " + table
+				+ " where timestamp = (select max(timestamp) from " + table + ")").get("max")[0];
+		assertEquals("ice left at the end of the window", 0.0, lastIce);
 	}
 }
