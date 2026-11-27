@@ -124,11 +124,8 @@ public class TestHeatDiffusionSurfaceEnergyBalanceGpkg extends WGTestCase {
 
 			writer.writeIntervalMinutes = 60 * 24; // write every day
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
+			// the top is the surface energy budget, which has no boundary condition type
+			writer.describe(inputsHandler, null, bottomBC);
 
 			int iterCount = 0;
 			while (airTIter.next()) {
@@ -176,9 +173,9 @@ public class TestHeatDiffusionSurfaceEnergyBalanceGpkg extends WGTestCase {
 				db.open(outputsPath);
 				String sql = """
 						SELECT eta, avg(temperature), avg(internal_energy), avg(theta)
-						FROM output_state
-						WHERE eta = (SELECT min(eta) FROM output_state)
-						   OR eta = (SELECT max(eta) FROM output_state)
+						FROM geoframe_whetgeo1d_output_state
+						WHERE eta = (SELECT min(eta) FROM geoframe_whetgeo1d_output_state)
+						   OR eta = (SELECT max(eta) FROM geoframe_whetgeo1d_output_state)
 						GROUP BY eta
 						order by eta
 						""";

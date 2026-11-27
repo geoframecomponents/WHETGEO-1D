@@ -51,7 +51,7 @@ public class TestHeatDiffusion extends WGTestCase{
 		String pathTopBC = getRes("/input/TimeSeries/tempTop.csv");
 		String pathBottomBC = getRes("/input/TimeSeries/tempBottom.csv");
 //		String pathSaveDates = getRes("/input/TimeSeries/save.csv"); 
-		String pathGrid = "/home/hydrologis/TMP/UNITN/whetgeo1d/Heat_diffusion.nc";// getRes("/input/Grid_NetCDF/Heat_diffusion.nc");
+		String pathGrid = getRes("/input/Grid_NetCDF/Heat_diffusion.nc");
 		
 		File tempFile = Files.createTempFile("Sim_heat_diffusion", ".nc").toFile();
 		String pathOutput = tempFile.getAbsolutePath();

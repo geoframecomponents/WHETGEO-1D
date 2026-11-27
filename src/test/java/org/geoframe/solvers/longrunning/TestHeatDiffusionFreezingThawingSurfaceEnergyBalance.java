@@ -17,7 +17,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package org.geoframe.solvers.toreview;
+package org.geoframe.solvers.longrunning;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -44,7 +44,7 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalance extends WGTest
 
 
 		String startDate = "2003-01-01 00:00";
-		String endDate = "2004-01-01 00:00";
+		String endDate = "2007-01-01 00:00";
 		int timeStepMinutes = 60;
 		String fId = "ID";
 		
@@ -215,7 +215,6 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalance extends WGTest
 		/*
 		 * ASSERT 
 		 */
-		System.out.println("Assert");
 		ReadNetCDFHeatDiffusionOutput1D readTestData = new ReadNetCDFHeatDiffusionOutput1D();
 		readTestData.gridFilename = getRes("/output/Check_heat_diffusion_freezing_thawing_0000.nc");
 		readTestData.read();
@@ -225,9 +224,7 @@ public class TestHeatDiffusionFreezingThawingSurfaceEnergyBalance extends WGTest
 		readSimData.read();
 
 		for(int k=0; k<readSimData.temperature[(readSimData.temperature.length)-1].length; k++) {
-			if(Math.abs(readSimData.temperature[(readSimData.temperature.length)-1][k]-readTestData.temperature[(readTestData.temperature.length)-1][k])>Math.pow(10,-11)) {
-				System.out.println("\n\n\t\tERROR: temperature mismatch");
-			}
+			assertTrue(Math.abs(readSimData.temperature[(readSimData.temperature.length)-1][k]-readTestData.temperature[(readTestData.temperature.length)-1][k])<=Math.pow(10,-11));
 		}
 
 	}

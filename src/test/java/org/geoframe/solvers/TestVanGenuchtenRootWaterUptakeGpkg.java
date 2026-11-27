@@ -143,19 +143,7 @@ public class TestVanGenuchtenRootWaterUptakeGpkg extends WGTestCase {
 				var writer = new Whetgeo1DOutputsHandler(outputPath, 500)) {
 			progressMonitor.beginTask(" -> Running test", -1);
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
-			writer.parameterID = inputsHandler.parameterID;
-			writer.swrcThetaS = inputsHandler.thetaS;
-			writer.swrcThetaR = inputsHandler.thetaR;
-			writer.swrcKs = inputsHandler.Ks;
-			writer.swrcN = inputsHandler.par1SWRC;
-			writer.swrcAlpha = inputsHandler.par2SWRC;
-			writer.topBCType = topBC.name();
-			writer.bottomBCType = bottomBC.name();
+			writer.describe(inputsHandler, topBC, bottomBC);
 
 			while (topBCIterator.next() && bottomBCIterator.next()) {
 				long timestamp = topBCIterator.timestamp();
@@ -210,6 +198,10 @@ public class TestVanGenuchtenRootWaterUptakeGpkg extends WGTestCase {
 			}
 			progressMonitor.done();
 		}
+
+		// regression against the accepted output of this same run: the column once a
+		// day at 00:00 UTC, to keep the reference small, the scalars at every step
+		assertOutputMatchesReference(outputPath, "Check_VanGenuchtenRootWaterUptake.gpkg", "(timestamp / 3600000) % 24 = 0");
 
 		assertTrue("water volume balance residual too large: " + maxAbsWaterVolumeError,
 				maxAbsWaterVolumeError < 1e-6);

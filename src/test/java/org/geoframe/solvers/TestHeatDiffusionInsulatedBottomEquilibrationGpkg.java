@@ -125,21 +125,7 @@ public class TestHeatDiffusionInsulatedBottomEquilibrationGpkg extends WGTestCas
 				var writer = new Whetgeo1DOutputsHandler(outputPath, 500)) {
 			progressMonitor.beginTask(" -> Running test", -1);
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
-			// snapshot of the per-layer SWRC parameters, so the output gpkg is
-			// self-contained (e.g. for chart annotations) without needing the input gpkg
-			writer.parameterID = inputsHandler.parameterID;
-			writer.swrcThetaS = inputsHandler.thetaS;
-			writer.swrcThetaR = inputsHandler.thetaR;
-			writer.swrcKs = inputsHandler.Ks;
-			writer.swrcN = inputsHandler.par1SWRC;
-			writer.swrcAlpha = inputsHandler.par2SWRC;
-			writer.topBCType = topBC.name();
-			writer.bottomBCType = bottomBC.name();
+			writer.describe(inputsHandler, topBC, bottomBC);
 
 			while (topBCIterator.next() && bottomBCIterator.next()) {
 				long timestamp = topBCIterator.timestamp();
@@ -172,6 +158,10 @@ public class TestHeatDiffusionInsulatedBottomEquilibrationGpkg extends WGTestCas
 			}
 			progressMonitor.done();
 		}
+
+		// regression against the accepted output of this same run: the column once a
+		// day at 00:00 UTC, to keep the reference small, the scalars at every step
+		assertOutputMatchesReference(outputPath, "Check_HeatDiffusionInsulatedBottomEquilibration.gpkg", "(timestamp / 3600000) % 24 = 0");
 
 		// check that the energy error is small enough to be considered negligible
 		assertTrue("energy balance residual too large: " + maxAbsEnergyError, maxAbsEnergyError < 1e-3);

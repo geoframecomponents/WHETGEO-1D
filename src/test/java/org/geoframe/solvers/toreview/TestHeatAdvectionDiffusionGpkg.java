@@ -117,11 +117,9 @@ public class TestHeatAdvectionDiffusionGpkg extends WGTestCase {
 
 			writer.writeIntervalMinutes = 60 * 24; // write every day
 
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
+			// two pairs of boundary conditions (Richards and internal energy), but the output
+			// metadata holds one top and one bottom type: left empty
+			writer.describe(inputsHandler, null, null);
 
 			int iterCount = 0;
 			while (topInternalEnergyBCIter.next()) {
@@ -158,9 +156,9 @@ public class TestHeatAdvectionDiffusionGpkg extends WGTestCase {
 				db.open(outputsPath);
 				String sql = """
 						SELECT eta, avg(temperature), avg(water_suction), avg(theta)
-						FROM output_state
-						WHERE eta = (SELECT min(eta) FROM output_state)
-						   OR eta = (SELECT max(eta) FROM output_state)
+						FROM geoframe_whetgeo1d_output_state
+						WHERE eta = (SELECT min(eta) FROM geoframe_whetgeo1d_output_state)
+						   OR eta = (SELECT max(eta) FROM geoframe_whetgeo1d_output_state)
 						GROUP BY eta
 						order by eta
 						""";

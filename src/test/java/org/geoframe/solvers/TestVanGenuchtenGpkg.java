@@ -28,6 +28,7 @@ import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.Richard
 import org.geoframe.whetgeo1d.solvers.RichardsSolver1D;
 import org.geoframe.whetgeo1d.io.Whetgeo1DInputsHandler;
 import org.geoframe.whetgeo1d.io.Whetgeo1DOutputsHandler;
+import org.hortonmachine.gears.io.geoframe.ReadNetCDFRichardsOutput1D;
 import org.hortonmachine.gears.libs.monitor.LogProgressMonitor;
 import org.hortonmachine.gears.utils.time.ETimeUtilities;
 
@@ -116,6 +117,13 @@ public class TestVanGenuchtenGpkg extends WGTestCase {
 		double[] initialPsi = inputsHandler.psi.clone();
 		double[] finalPsi = null;
 		double maxAbsWaterVolumeError = 0.0;
+
+		// the committed output of the original NetCDF based run, one row per hourly step
+		ReadNetCDFRichardsOutput1D check = new ReadNetCDFRichardsOutput1D();
+		check.richardsOutputFilename = getRes("/output/Check_RichardsCoupled_VG.nc");
+		check.read();
+		double maxPsiDiff = 0.0;
+		int step = 0;
 		double maxThetaBoundsViolation = 0.0;
 
 		String outputPath = getTmpPath("VanGenuchtenCoupledOutput", ".gpkg");
@@ -128,23 +136,7 @@ public class TestVanGenuchtenGpkg extends WGTestCase {
 			progressMonitor.beginTask(" -> Running test", -1);
 
 			writer.writeIntervalMinutes = 60 * 24; // write once a day, keep the output manageable
-			writer.eta = inputsHandler.eta;
-			writer.etaDual = inputsHandler.etaDual;
-			writer.controlVolume = inputsHandler.controlVolume;
-			writer.psi = inputsHandler.psi;
-			writer.temperatureIC = inputsHandler.temperatureIC;
-			// snapshot of the per-layer SWRC parameters, so the output gpkg is
-			// self-contained (e.g. for chart annotations) without needing the input gpkg
-			writer.parameterID = inputsHandler.parameterID;
-			writer.swrcThetaS = inputsHandler.thetaS;
-			writer.swrcThetaR = inputsHandler.thetaR;
-			writer.swrcKs = inputsHandler.Ks;
-			writer.swrcN = inputsHandler.par1SWRC;
-			writer.swrcAlpha = inputsHandler.par2SWRC;
-			// so a chart of the output can tell a fixed head apart from a flux or a
-			// coupled forcing, not just see the raw numeric value
-			writer.topBCType = topBC.name();
-			writer.bottomBCType = bottomBC.name();
+			writer.describe(inputsHandler, topBC, bottomBC);
 
 			while (topBCIterator.next() && bottomBCIterator.next()) {
 				long timestamp = topBCIterator.timestamp();
@@ -153,6 +145,13 @@ public class TestVanGenuchtenGpkg extends WGTestCase {
 				solver.inCurrentDate = ETimeUtilities.INSTANCE.TIME_FORMATTER_UTC.format(new Date(timestamp));
 
 				solver.solve();
+
+				double[] expected = check.psi[step];
+				assertEquals("cells at step " + step, expected.length, solver.outWaterSuctions.length);
+				for (int k = 0; k < expected.length; k++) {
+					maxPsiDiff = Math.max(maxPsiDiff, Math.abs(solver.outWaterSuctions[k] - expected[k]));
+				}
+				step++;
 
 				maxAbsWaterVolumeError = Math.max(maxAbsWaterVolumeError, Math.abs(solver.outErrorVolume));
 				finalPsi = solver.outWaterSuctions.clone();
@@ -180,6 +179,9 @@ public class TestVanGenuchtenGpkg extends WGTestCase {
 			}
 			progressMonitor.done();
 		}
+
+		assertEquals("number of steps", check.psi.length, step);
+		assertTrue("psi differs from the historical run by " + maxPsiDiff, maxPsiDiff < 1e-9);
 
 		// the water balance residual must stay negligible at every step
 		assertTrue("water volume balance residual too large: " + maxAbsWaterVolumeError,
