@@ -1,5 +1,9 @@
 import org.geoframe.whetgeo1d.io.Whetgeo1DInputsHandler
 import static org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType.*
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE
 import org.geoframe.whetgeo1d.solvers.HeatDiffusionSolver1D
 import org.geoframe.whetgeo1d.io.Whetgeo1DOutputsHandler
 import org.hortonmachine.HM
@@ -41,10 +45,10 @@ inputHandler.applyTo(solver)
 solver.beta0 = -766.45
 solver.referenceTemperatureSWRC = 278.15
 // models
-solver.typeClosureEquation = ["Van Genuchten"] as String[]
-solver.typeEquationState = ["SoilInternalEnergy"] as String[]
-solver.typeThermalConductivity = ["Cosenza"] as String[]
-solver.interfaceThermalConductivityModel = "max"
+solver.closureEquationModel = [SWRC_MODEL.VAN_GENUCHTEN] as SWRC_MODEL[]
+solver.equationStateModel = [StateEquationModel.SOIL_INTERNAL_ENERGY] as StateEquationModel[]
+solver.thermalConductivityModel = [CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA] as CE_MODEL[]
+solver.interfaceThermalConductivityType = SIC_TYPE.MAX
 solver.topBCType = topBC
 solver.bottomBCType = bottomBC
 // numerics: 1 hour steps
