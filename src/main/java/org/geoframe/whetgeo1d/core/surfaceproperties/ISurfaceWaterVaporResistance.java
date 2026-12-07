@@ -19,7 +19,6 @@
 package org.geoframe.whetgeo1d.core.surfaceproperties;
 
 import org.geoframe.whetgeo1d.core.surfaceproperties.vaporresistance.SurfaceWaterVaporResistanceFeddes;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 /**
  * Interface to evaluate the surface water vapor resistance.
@@ -29,10 +28,6 @@ import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 public interface ISurfaceWaterVaporResistance {
 	enum SurfaceWaterVaporResistanceModel {
 		FEDDES;
-		
-		public static SurfaceWaterVaporResistanceModel fromString(String value) {
-	        return EnumUtils.fromString(SurfaceWaterVaporResistanceModel.class, value);
-	    }
 	}
 	
     /**

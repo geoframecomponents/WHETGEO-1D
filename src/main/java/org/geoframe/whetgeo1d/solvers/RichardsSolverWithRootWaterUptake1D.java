@@ -26,6 +26,11 @@ import java.util.HashMap;
 import java.util.List;
 
 import org.geoframe.closureequation.closureequation.Parameters;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
@@ -144,30 +149,25 @@ public class RichardsSolverWithRootWaterUptake1D extends HMModel {
 	/*
 	 * MODELS - closure equation - conductivity model - interface conductivity model
 	 */
-	@Description("It is possibile to chose between 3 different models to compute "
-			+ "the soil hydraulic properties: Van Genuchten; Brooks and Corey; Kosugi unimodal")
+	@Description("Closure equation model for the soil water retention curve. Use SWRC_MODEL enum.")
 	@In
-	public String[] typeClosureEquation;
+	public SWRC_MODEL[] closureEquationModel;
 
-	@Description("It is possibile to chose between 3 different models to compute "
-			+ "the soil hydraulic properties: Van Genuchten; Brooks and Corey; Kosugi unimodal")
+	@Description("Equation state model. Use StateEquationModel enum.")
 	@In
-	public String[] typeEquationState;
+	public StateEquationModel[] equationStateModel;
 
-	@Description("It is possible to choose among these models:" + "Mualem Van Genuchten, Mualem Brooks Corey, ....")
+	@Description("Unsaturated hydraulic conductivity model. Use CE_MODEL enum.")
 	@In
-	public String[] typeUHCModel;
+	public CE_MODEL[] hydraulicConductivityModel;
 
-	@Description("It is possible to choose among these models:" + "notemperature, ....")
+	@Description("Temperature dependence model of the unsaturated hydraulic conductivity. Use UHC_TEMPERATURE_MODEL enum.")
 	@In
-	public String typeUHCTemperatureModel;
+	public UHC_TEMPERATURE_MODEL hydraulicConductivityTemperatureModel;
 
-	@Description("Hydraulic conductivity at control volume interface can be evaluated as"
-			+ " the average of kappas[i] and kappas[i+1]" + " the maximum between kappas[i] and kappas[i+1]"
-			+ " the minimum between kappas[i] and kappas[i+1]"
-			+ " a weighted average of kappas[i] and kappas[i+1] where weights are dx[i] and dx[i+1]")
+	@Description("Method to compute the hydraulic conductivity at the control volume interfaces. Use SIC_TYPE enum.")
 	@In
-	public String interfaceHydraulicConductivityModel;
+	public SIC_TYPE interfaceHydraulicConductivityType;
 
 	/*
 	 * INITIAL CONDITION
@@ -418,8 +418,8 @@ public class RichardsSolverWithRootWaterUptake1D extends HMModel {
 			parameters = new Parameters(referenceTemperatureSWRC, beta0, thetaS, thetaR, par1SWRC, par2SWRC,
 					par3SWRC, par4SWRC, par5SWRC, ks, alphaSpecificStorage, betaSpecificStorage);
 
-			computeQuantitiesRichards = new ComputeQuantitiesRichards(typeClosureEquation, typeEquationState,
-					typeUHCModel, typeUHCTemperatureModel, interfaceHydraulicConductivityModel, topBCType, bottomBCType,
+			computeQuantitiesRichards = new ComputeQuantitiesRichards(closureEquationModel, equationStateModel,
+					hydraulicConductivityModel, hydraulicConductivityTemperatureModel, interfaceHydraulicConductivityType, topBCType, bottomBCType,
 					variables, geometry, parameters);
 			computeQuantitiesRichardsRoot = new ComputeQuantitiesRichardsRoot(thetaWP, thetaFC, variables, geometry,
 					parameters);

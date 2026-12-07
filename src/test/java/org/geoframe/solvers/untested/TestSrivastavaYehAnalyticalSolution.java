@@ -22,6 +22,11 @@ package org.geoframe.solvers.untested;
 import java.net.URISyntaxException;
 import java.util.HashMap;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.solvers.RichardsSolver1D;
 import org.hortonmachine.gears.io.geoframe.ReadNetCDFRichardsGrid1D;
@@ -101,11 +106,11 @@ public class TestSrivastavaYehAnalyticalSolution {
 		R1DSolver.beta0 = -766.45;
 		R1DSolver.referenceTemperatureSWRC = 278.15;
 		R1DSolver.maxPonding = 0.0;
-		R1DSolver.typeClosureEquation = new String[] {"Gardner"};
-		R1DSolver.typeEquationState = new String[] {"Gardner"};
-		R1DSolver.typeUHCModel = new String[] {"Gardner"};
-		R1DSolver.typeUHCTemperatureModel = "notemperature";
-		R1DSolver.interfaceHydraulicConductivityModel = "Harmonic mean";
+		R1DSolver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.GARDNER };
+		R1DSolver.equationStateModel = new StateEquationModel[] { StateEquationModel.GARDNER };
+		R1DSolver.hydraulicConductivityModel = new CE_MODEL[] { CE_MODEL.GARDNER };
+		R1DSolver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
+		R1DSolver.interfaceHydraulicConductivityType = SIC_TYPE.HARMONICMEAN;
 		R1DSolver.topBCType = topBC;
 		R1DSolver.bottomBCType = bottomBC;
 		R1DSolver.delta = 0;

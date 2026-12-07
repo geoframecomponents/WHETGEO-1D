@@ -24,7 +24,12 @@ import java.util.Map;
 import java.util.List;
 
 import org.geoframe.closureequation.closureequation.Parameters;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
 import org.geoframe.closureequation.equationstate.EquationState;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
@@ -201,46 +206,38 @@ public class HeatAdvectionDiffusionSolver1D extends HMModel {
 
 	// Richards equation
 
-	@Description("It is possibile to chose between 3 different models to compute "
-			+ "the soil hydraulic properties: Van Genuchten; Brooks and Corey; Kosugi unimodal")
+	@Description("Closure equation model for the soil water retention curve. Use SWRC_MODEL enum.")
 	@In
-	public String[] typeClosureEquation;
+	public SWRC_MODEL[] closureEquationModel;
 
-	@Description("It is possibile to chose between 3 different models to compute "
-			+ "the soil hydraulic properties: Van Genuchten; Brooks and Corey; Kosugi unimodal")
+	@Description("Equation state model of the Richards equation. Use StateEquationModel enum.")
 	@In
-	public String[] typeRichardsEquationState;
+	public StateEquationModel[] richardsEquationStateModel;
 
-	@Description("It is possible to choose among these models:" + "Mualem Van Genuchten, Mualem Brooks Corey, ....")
+	@Description("Unsaturated hydraulic conductivity model. Use CE_MODEL enum.")
 	@In
-	public String[] typeUHCModel;
+	public CE_MODEL[] hydraulicConductivityModel;
 
-	@Description("It is possible to choose among these models:" + "notemperature, ....")
+	@Description("Temperature dependence model of the unsaturated hydraulic conductivity. Use UHC_TEMPERATURE_MODEL enum.")
 	@In
-	public String typeUHCTemperatureModel;
+	public UHC_TEMPERATURE_MODEL hydraulicConductivityTemperatureModel;
 
-	@Description("Hydraulic conductivity at control volume interface can be evaluated as"
-			+ " the average of kappas[i] and kappas[i+1]" + " the maximum between kappas[i] and kappas[i+1]"
-			+ " the minimum between kappas[i] and kappas[i+1]"
-			+ " a weighted average of kappas[i] and kappas[i+1] where weights are dx[i] and dx[i+1]")
+	@Description("Method to compute the hydraulic conductivity at the control volume interfaces. Use SIC_TYPE enum.")
 	@In
-	public String interfaceHydraulicConductivityModel;
+	public SIC_TYPE interfaceHydraulicConductivityType;
 
 	// Heat equation
-	@Description("Equation state")
+	@Description("Equation state model of the internal energy equation. Use StateEquationModel enum.")
 	@In
-	public String[] typeInternalEnergyEquationState;
+	public StateEquationModel[] internalEnergyEquationStateModel;
 
-	@Description("Thermal conductivity models")
+	@Description("Thermal conductivity model. Use CE_MODEL enum.")
 	@In
-	public String[] typeThermalConductivity;
+	public CE_MODEL[] thermalConductivityModel;
 
-	@Description("Thermal conductivity at control volume interface can be evaluated as"
-			+ " the average of kappas[i] and kappas[i+1]" + " the maximum between kappas[i] and kappas[i+1]"
-			+ " the minimum between kappas[i] and kappas[i+1]"
-			+ " a weighted average of kappas[i] and kappas[i+1] where weights are dx[i] and dx[i+1]")
+	@Description("Method to compute the thermal conductivity at the control volume interfaces. Use SIC_TYPE enum.")
 	@In
-	public String interfaceThermalConductivityModel;
+	public SIC_TYPE interfaceThermalConductivityType;
 
 	/*
 	 * INITIAL CONDITION
@@ -456,12 +453,15 @@ public class HeatAdvectionDiffusionSolver1D extends HMModel {
 					meltingTemperature, par1SWRC, par2SWRC, par3SWRC, par4SWRC, par5SWRC, ks, alphaSpecificStorage,
 					betaSpecificStorage);
 
-			computeQuantitiesRichards = new ComputeQuantitiesRichards(typeClosureEquation, typeRichardsEquationState,
-					typeUHCModel, typeUHCTemperatureModel, interfaceHydraulicConductivityModel, topRichardsBCType,
+			computeQuantitiesRichards = new ComputeQuantitiesRichards(closureEquationModel, richardsEquationStateModel,
+					hydraulicConductivityModel, hydraulicConductivityTemperatureModel, interfaceHydraulicConductivityType, topRichardsBCType,
 					bottomRichardsBCType, variables, geometry, parameters);
 
-			computeQuantitiesHeatAdvectionDiffusion = new ComputeQuantitiesHeatAdvectionDiffusion(typeClosureEquation,
-					typeInternalEnergyEquationState, typeThermalConductivity, interfaceThermalConductivityModel,
+//			public ComputeQuantitiesHeatAdvectionDiffusion(SWRC_MODEL[] closureEquationModel, String[] typeEquationState,
+//					CE_MODEL[] thermalConductivityModel, SIC_TYPE interfaceConductivityType,
+			
+			computeQuantitiesHeatAdvectionDiffusion = new ComputeQuantitiesHeatAdvectionDiffusion(closureEquationModel,
+					internalEnergyEquationStateModel, thermalConductivityModel, interfaceThermalConductivityType,
 					topInternalEnergyBCType, bottomInternalEnergyBCType, variables, geometry, parameters);
 
 			outputToBuffer = new ArrayList<double[]>();

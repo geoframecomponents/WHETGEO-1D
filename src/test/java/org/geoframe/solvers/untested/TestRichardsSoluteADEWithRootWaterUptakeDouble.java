@@ -22,6 +22,12 @@ package org.geoframe.solvers.untested;
 import java.net.URISyntaxException;
 import java.util.HashMap;
 
+import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.solvers.RichardsConservativeSoluteADESolverWithRootWaterUptake1D;
 import org.hortonmachine.gears.io.geoframe.GEOSPACESoluteADEBuffer1D;
@@ -57,8 +63,8 @@ public class TestRichardsSoluteADEWithRootWaterUptakeDouble {
 		String pathOutput = "resources/output/Sim_SpikeRichardsRootADE_test1305_"+lab+".nc";
 		
 		//Solute boundary conditions
-		String topSoluteBC = "Top dirichlet";
-		String bottomSoluteBC = "Bottom No Gradient";
+		DiffusionBoundaryConditionType topSoluteBC = DiffusionBoundaryConditionType.TOP_DIRICHLET;
+		DiffusionBoundaryConditionType bottomSoluteBC = DiffusionBoundaryConditionType.BOTTOM_NO_GRADIENT;
 		
 		//Richards boundary conditions
 		var topRichardsBC = RichardsBoundaryConditionType.TOP_COUPLED;
@@ -128,14 +134,14 @@ public class TestRichardsSoluteADEWithRootWaterUptakeDouble {
 		solver.betaSpecificStorage = readNetCDF.betaSS;
 		solver.inEquationStateID = readNetCDF.equationStateID;
 		solver.inParameterID = readNetCDF.parameterID;
-		solver.typeClosureEquation = new String[] {"Water depth", "Van Genuchten"};
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, SWRC_MODEL.VAN_GENUCHTEN };
 		
-		solver.typeRichardsEquationState = new String[] {"Water depth", "Van Genuchten"};
-		solver.typeUHCModel = new String[] {"", "Mualem Van Genuchten"};
-		solver.interfaceHydraulicConductivityModel = "Max";
-		solver.typeUHCTemperatureModel = "notemperature";
+		solver.richardsEquationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.VAN_GENUCHTEN };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { null, CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
 		
-		solver.interfaceDispersionModel = "max";
+		solver.interfaceDispersionType = SIC_TYPE.MAX;
 		solver.maxPonding = 0;
 		solver.seepageCoefficient = 0.8;
 		

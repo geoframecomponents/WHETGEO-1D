@@ -26,17 +26,20 @@ import java.util.List;
 import org.geoframe.closureequation.closureequation.ClosureEquation;
 import org.geoframe.closureequation.closureequation.Parameters;
 import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquation;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
 import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.closureequation.interfaceconductivity.InterfaceConductivity;
 import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
 import org.geoframe.whetgeo1d.core.state.WGGeometry;
 import org.geoframe.whetgeo1d.core.state.WGProblemQuantities;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 import oms3.annotations.Author;
 import oms3.annotations.Bibliography;
@@ -63,9 +66,6 @@ public class ComputeQuantitiesRichards {
 	@Description("List containing the closure equations")
 	private List<ClosureEquation> closureEquation;
 
-	@Description("Factory for the closure equations")
-	private SoilWaterRetentionCurveFactory soilWaterRetentionCurveFactory;
-
 	@Description("List containig the objects that describes the state equations of the problem")
 	private List<EquationState> equationState;
 
@@ -74,20 +74,18 @@ public class ComputeQuantitiesRichards {
 
 	@Description("Object dealing with the hydraulic conductivity model")
 	private List<ConductivityEquation> hydraulicConductivity;
-	private ConductivityEquationFactory conductivityEquationFactory;
-	private UnsaturatedHydraulicConductivityTemperatureFactory unsaturatedHydraulicConductivityTemperatureFactory;
 
 	@Description("This object compute the interface hydraulic conductivity accordingly with the prescribed method.")
 	private InterfaceConductivity interfaceConductivity;
-	private SimpleInterfaceConductivityFactory interfaceConductivityFactory;
 
 	private RichardsBoundaryConditionType topBCType;
 	private RichardsBoundaryConditionType bottomBCType;
 
 //	private double tmp;
 
-	public ComputeQuantitiesRichards(String[] typeClosureEquation, String[] typeEquationState, String[] typeUHCModel,
-			String typeUHCTemperatureModel, String interfaceHydraulicConductivityModel,
+	public ComputeQuantitiesRichards(SWRC_MODEL[] closureEquationModel, StateEquationModel[] equationStateModel,
+			CE_MODEL[] hydraulicConductivityModel, UHC_TEMPERATURE_MODEL hydraulicConductivityTemperatureModel,
+			SIC_TYPE interfaceHydraulicConductivityType,
 			RichardsBoundaryConditionType topBCType, RichardsBoundaryConditionType bottomBCType,
 			WGProblemQuantities variables, WGGeometry geometry, Parameters parameters) {
 
@@ -95,13 +93,11 @@ public class ComputeQuantitiesRichards {
 		this.geometry = geometry;
 		this.parameters = parameters;
 
-		soilWaterRetentionCurveFactory = new SoilWaterRetentionCurveFactory();
-
 		closureEquation = new ArrayList<ClosureEquation>();
 //		soilWaterRetentionCurve.add(soilWaterRetentionCurveFactory.create("Water Depth"));
 //		soilWaterRetentionCurve.add(soilWaterRetentionCurveFactory.create(soilHydraulicModel));
-		for (int i = 0; i < typeClosureEquation.length; i++) {
-			closureEquation.add(soilWaterRetentionCurveFactory.create(typeClosureEquation[i], parameters));
+		for (int i = 0; i < closureEquationModel.length; i++) {
+			closureEquation.add(SoilWaterRetentionCurveFactory.create(closureEquationModel[i], parameters));
 		}
 
 		equationStateFactory = new EquationStateFactory();
@@ -110,52 +106,47 @@ public class ComputeQuantitiesRichards {
 //		equationState.add(equationStateFactory.create("Water Depth", closureEquation.get(0)));
 //		equationState.add(equationStateFactory.create(soilHydraulicModel, soilWaterRetentionCurve.get(1)));
 
-		for (int i = 0; i < typeEquationState.length; i++) {
+		for (int i = 0; i < equationStateModel.length; i++) {
 			equationState.add(
-					equationStateFactory.create(EnumUtils.fromString(StateEquationModel.class, typeEquationState[i]),
+					equationStateFactory.create(equationStateModel[i],
 							closureEquation.get(i), geometry, variables));
 		}
 
 		hydraulicConductivity = new ArrayList<ConductivityEquation>();
 
-		conductivityEquationFactory = new ConductivityEquationFactory();
-		if (typeClosureEquation[0].equalsIgnoreCase("Water Depth")
-				|| typeClosureEquation[0].equalsIgnoreCase("Water Depth")) {
+		if (closureEquationModel[0] == SWRC_MODEL.WATER_DEPTH) {
 //			typeUHCModel[0] = typeUHCModel[variables.parameterID[variables.parameterID.length-2]];
 //			hydraulicConductivity.add(conductivityEquationFactory.create(typeUHCModel[0], closureEquation.get(variables.equationStateID[variables.equationStateID.length-2])));
-			typeUHCModel[0] = typeUHCModel[variables.equationStateID[variables.equationStateID.length - 2]];
-			hydraulicConductivity.add(conductivityEquationFactory.create(typeUHCModel[0],
+			hydraulicConductivityModel[0] = hydraulicConductivityModel[variables.equationStateID[variables.equationStateID.length - 2]];
+			hydraulicConductivity.add(ConductivityEquationFactory.create(hydraulicConductivityModel[0],
 					closureEquation.get(variables.equationStateID[variables.equationStateID.length - 2])));
-			for (int i = 1; i < typeUHCModel.length; i++) {
-				hydraulicConductivity.add(conductivityEquationFactory.create(typeUHCModel[i], closureEquation.get(i)));
+			for (int i = 1; i < hydraulicConductivityModel.length; i++) {
+				hydraulicConductivity.add(ConductivityEquationFactory.create(hydraulicConductivityModel[i], closureEquation.get(i)));
 			}
 		} else {
-			for (int i = 0; i < typeUHCModel.length; i++) {
-				hydraulicConductivity.add(conductivityEquationFactory.create(typeUHCModel[i], closureEquation.get(i)));
+			for (int i = 0; i < hydraulicConductivityModel.length; i++) {
+				hydraulicConductivity.add(ConductivityEquationFactory.create(hydraulicConductivityModel[i], closureEquation.get(i)));
 			}
 		}
 
-		unsaturatedHydraulicConductivityTemperatureFactory = new UnsaturatedHydraulicConductivityTemperatureFactory();
-		if (typeClosureEquation[0].equalsIgnoreCase("Water Depth")
-				|| typeClosureEquation[0].equalsIgnoreCase("Water Depth")) {
+		if (closureEquationModel[0] == SWRC_MODEL.WATER_DEPTH) {
 			hydraulicConductivity.add(0,
-					unsaturatedHydraulicConductivityTemperatureFactory.create(typeUHCTemperatureModel,
+					UnsaturatedHydraulicConductivityTemperatureFactory.create(hydraulicConductivityTemperatureModel,
 							closureEquation.get(variables.equationStateID[variables.equationStateID.length - 2]),
 							hydraulicConductivity.get(0)));
-			for (int i = 1; i < typeUHCModel.length; i++) {
-				hydraulicConductivity.add(i, unsaturatedHydraulicConductivityTemperatureFactory
-						.create(typeUHCTemperatureModel, closureEquation.get(i), hydraulicConductivity.get(i)));
+			for (int i = 1; i < hydraulicConductivityModel.length; i++) {
+				hydraulicConductivity.add(i, UnsaturatedHydraulicConductivityTemperatureFactory
+						.create(hydraulicConductivityTemperatureModel, closureEquation.get(i), hydraulicConductivity.get(i)));
 			}
 		} else {
-			for (int i = 0; i < typeUHCModel.length; i++) {
-				hydraulicConductivity.add(i, unsaturatedHydraulicConductivityTemperatureFactory
-						.create(typeUHCTemperatureModel, closureEquation.get(i), hydraulicConductivity.get(i)));
+			for (int i = 0; i < hydraulicConductivityModel.length; i++) {
+				hydraulicConductivity.add(i, UnsaturatedHydraulicConductivityTemperatureFactory
+						.create(hydraulicConductivityTemperatureModel, closureEquation.get(i), hydraulicConductivity.get(i)));
 			}
 		}
 
-		interfaceConductivityFactory = new SimpleInterfaceConductivityFactory();
-		interfaceConductivity = interfaceConductivityFactory
-				.createInterfaceConductivity(interfaceHydraulicConductivityModel);
+		interfaceConductivity = SimpleInterfaceConductivityFactory
+				.createInterfaceConductivity(interfaceHydraulicConductivityType);
 
 		this.topBCType = topBCType;
 		this.bottomBCType = bottomBCType;

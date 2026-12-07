@@ -29,6 +29,10 @@ import java.util.HashMap;
 import java.util.List;
 
 import org.geoframe.closureequation.closureequation.Parameters;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
@@ -205,25 +209,21 @@ public class HeatDiffusionSolverWithFreezingThawing1D extends HMModel {
 	 * - conductivity model
 	 * - interface conductivity model
 	 */
-	@Description("Closure equation models")
+	@Description("Closure equation model for the soil water retention curve. Use SWRC_MODEL enum.")
 	@In 
-	public String[] typeClosureEquation;
+	public SWRC_MODEL[] closureEquationModel;
 	
-	@Description("Equation state")
+	@Description("Equation state model. Use StateEquationModel enum.")
 	@In 
-	public String[] typeEquationState;
+	public StateEquationModel[] equationStateModel;
 
-	@Description("Thermal conductivity models")
+	@Description("Thermal conductivity model. Use CE_MODEL enum.")
 	@In 
-	public String[] typeThermalConductivity;
+	public CE_MODEL[] thermalConductivityModel;
 
-	@Description("Thermal conductivity at control volume interface can be evaluated as"
-			+ " the average of kappas[i] and kappas[i+1]"
-			+ " the maximum between kappas[i] and kappas[i+1]"
-			+ " the minimum between kappas[i] and kappas[i+1]"
-			+ " a weighted average of kappas[i] and kappas[i+1] where weights are dx[i] and dx[i+1]")
+	@Description("Method to compute the thermal conductivity at the control volume interfaces. Use SIC_TYPE enum.")
 	@In
-	public String interfaceThermalConductivityModel;
+	public SIC_TYPE interfaceThermalConductivityType;
 
 
 	/*
@@ -315,14 +315,14 @@ public class HeatDiffusionSolverWithFreezingThawing1D extends HMModel {
 			+ "- Dirichlet boundary condition --> Top Dirichlet"
 			+ "- Neumann boundary condition --> Top Neumann")
 	@In 
-	public String topBCType;
+	public DiffusionBoundaryConditionType topBCType;
 	
 	@Description("It is possibile to chose among 2 different kind "
 			+ "of boundary condition at the bottom of the domain: "
 			+ "- Dirichlet boundary condition --> Bottom Dirichlet"
 			+ "- Neumann boundary condition --> Bottom Neumann")
 	@In 
-	public String bottomBCType;
+	public DiffusionBoundaryConditionType bottomBCType;
 	
 	@Description("")
 	@In
@@ -392,15 +392,15 @@ public class HeatDiffusionSolverWithFreezingThawing1D extends HMModel {
 					thetaS, thetaR, soilParticlesDensity, specificThermalCapacitySoilParticles, thermalConductivitySoilParticles,
 					meltingTemperature, par1SWRC, par2SWRC, par3SWRC, par4SWRC, par5SWRC, ks, alphaSpecificStorage, betaSpecificStorage);
 
-			computeQuantities = new ComputeQuantitiesHeatDiffusionFreezingThawing(typeClosureEquation, typeEquationState, typeThermalConductivity, interfaceThermalConductivityModel, 
+			computeQuantities = new ComputeQuantitiesHeatDiffusionFreezingThawing(closureEquationModel, equationStateModel, thermalConductivityModel, interfaceThermalConductivityType, 
 				topBCType, bottomBCType, variables, geometry, parameters);
 			
 			outputToBuffer = new ArrayList<double[]>();
 
 			List<EquationState> equationState = computeQuantities.getInternalEnergyStateEquation();
 			
-			topBoundaryCondition = IBoundaryCondition.createDiffusionBoundaryCondition(DiffusionBoundaryConditionType.fromString(topBCType));
-			bottomBoundaryCondition = IBoundaryCondition.createDiffusionBoundaryCondition(DiffusionBoundaryConditionType.fromString(bottomBCType));
+			topBoundaryCondition = IBoundaryCondition.createDiffusionBoundaryCondition(topBCType);
+			bottomBoundaryCondition = IBoundaryCondition.createDiffusionBoundaryCondition(bottomBCType);
 			
 			heatDiffusionSolver = new Diffusion1DKernel(topBoundaryCondition, bottomBoundaryCondition, KMAX, nestedNewton, newtonTolerance, delta, MAXITER_NEWT, equationState);
 
@@ -411,7 +411,7 @@ public class HeatDiffusionSolverWithFreezingThawing1D extends HMModel {
 
 
 		variables.internalEnergyTopBCValue = 0.0;
-		if(bottomBCType.equalsIgnoreCase("Top Neumann") || bottomBCType.equalsIgnoreCase("TopNeumann")) {
+		if(topBCType == DiffusionBoundaryConditionType.TOP_NEUMANN) {
 			variables.internalEnergyTopBCValue = inTopBC.get(stationID)[0];
 		} else {
 			variables.internalEnergyTopBCValue = inTopBC.get(stationID)[0] + 273.15;
@@ -419,7 +419,7 @@ public class HeatDiffusionSolverWithFreezingThawing1D extends HMModel {
 
 		
 		variables.internalEnergyBottomBCValue = 0.0;
-		if(bottomBCType.equalsIgnoreCase("Bottom Neumann") || bottomBCType.equalsIgnoreCase("BottomNeumann")) {
+		if(bottomBCType == DiffusionBoundaryConditionType.BOTTOM_NEUMANN) {
 			variables.internalEnergyBottomBCValue = inBottomBC.get(stationID)[0];
 		} else {
 			variables.internalEnergyBottomBCValue = inBottomBC.get(stationID)[0] + 273.15;

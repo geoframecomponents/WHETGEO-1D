@@ -25,18 +25,20 @@ import java.util.List;
 import org.geoframe.closureequation.closureequation.ClosureEquation;
 import org.geoframe.closureequation.closureequation.Parameters;
 import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquation;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.closureequation.interfaceconductivity.InterfaceConductivity;
 import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
 import org.geoframe.whetgeo1d.core.state.WGGeometry;
 import org.geoframe.whetgeo1d.core.state.WGProblemQuantities;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 import oms3.annotations.Author;
 import oms3.annotations.Bibliography;
@@ -64,9 +66,6 @@ public class ComputeQuantitiesInternalEnergy {
 	@Description("List containing the closure equations")
 	private List<ClosureEquation> soilWaterRetentionCurve;
 
-	@Description("Factory for the closure equations")
-	private SoilWaterRetentionCurveFactory soilWaterRetentionCurveFactory;
-
 	@Description("List containig the objects that describes the state equations of the problem")
 	private List<EquationState> equationState;
 
@@ -75,32 +74,28 @@ public class ComputeQuantitiesInternalEnergy {
 
 	@Description("Object dealing with the thermal conductivity model")
 	private List<ConductivityEquation> thermalConductivity;
-	private ConductivityEquationFactory conductivityEquationFactory;
 
 	@Description("This object compute the interface thermal conductivity accordingly with the prescribed method.")
 	private InterfaceConductivity interfaceConductivity;
-	private SimpleInterfaceConductivityFactory interfaceConductivityFactory;
 
 	private DiffusionBoundaryConditionType topBCType;
 	private DiffusionBoundaryConditionType bottomBCType;
 
 //	private double tmp;
 
-	public ComputeQuantitiesInternalEnergy(String[] typeClosureEquation, String[] typeEquationState,
-			String[] typeThermalConductivity, String interfaceHydraulicConductivityModel, DiffusionBoundaryConditionType topBCType,
+	public ComputeQuantitiesInternalEnergy(SWRC_MODEL[] closureEquationModel, StateEquationModel[] equationStateModel,
+			CE_MODEL[] thermalConductivityModel, SIC_TYPE interfaceConductivityType, DiffusionBoundaryConditionType topBCType,
 			DiffusionBoundaryConditionType bottomBCType, WGProblemQuantities variables, WGGeometry geometry, Parameters parameters) {
 
 		this.variables = variables;
 		this.geometry = geometry;
 		this.parameters = parameters;
 
-		soilWaterRetentionCurveFactory = new SoilWaterRetentionCurveFactory();
-
 		soilWaterRetentionCurve = new ArrayList<ClosureEquation>();
 //		soilWaterRetentionCurve.add(soilWaterRetentionCurveFactory.create("Water Depth"));
 //		soilWaterRetentionCurve.add(soilWaterRetentionCurveFactory.create(soilHydraulicModel));
-		for (int i = 0; i < typeClosureEquation.length; i++) {
-			soilWaterRetentionCurve.add(soilWaterRetentionCurveFactory.create(typeClosureEquation[i], parameters));
+		for (int i = 0; i < closureEquationModel.length; i++) {
+			soilWaterRetentionCurve.add(SoilWaterRetentionCurveFactory.create(closureEquationModel[i], parameters));
 		}
 
 		equationStateFactory = new EquationStateFactory();
@@ -108,22 +103,20 @@ public class ComputeQuantitiesInternalEnergy {
 		equationState = new ArrayList<EquationState>();
 //		equationState.add(equationStateFactory.create("Water Depth", soilWaterRetentionCurve.get(0)));
 //		equationState.add(new SoilInternalEnergy(soilWaterRetentionCurve.get(0)));
-		for (int i = 0; i < typeEquationState.length; i++) {
-			equationState.add(equationStateFactory.create(EnumUtils.fromString(StateEquationModel.class, typeEquationState[i]), soilWaterRetentionCurve.get(i),
+		for (int i = 0; i < equationStateModel.length; i++) {
+			equationState.add(equationStateFactory.create(equationStateModel[i], soilWaterRetentionCurve.get(i),
 					geometry, variables));
 		}
 
-		conductivityEquationFactory = new ConductivityEquationFactory();
 //		thermalConductivity = conductivityEquationFactory.create(typeThermalConductivityModel, soilWaterRetentionCurve.get(0));
 		thermalConductivity = new ArrayList<ConductivityEquation>();
-		for (int i = 0; i < typeThermalConductivity.length; i++) {
+		for (int i = 0; i < thermalConductivityModel.length; i++) {
 			thermalConductivity.add(
-					conductivityEquationFactory.create(typeThermalConductivity[i], soilWaterRetentionCurve.get(i)));
+					ConductivityEquationFactory.create(thermalConductivityModel[i], soilWaterRetentionCurve.get(i)));
 		}
 
-		interfaceConductivityFactory = new SimpleInterfaceConductivityFactory();
-		interfaceConductivity = interfaceConductivityFactory
-				.createInterfaceConductivity(interfaceHydraulicConductivityModel);
+		interfaceConductivity = SimpleInterfaceConductivityFactory
+				.createInterfaceConductivity(interfaceConductivityType);
 
 		this.topBCType = topBCType;
 		this.bottomBCType = bottomBCType;

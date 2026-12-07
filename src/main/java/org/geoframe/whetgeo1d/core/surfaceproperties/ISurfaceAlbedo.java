@@ -20,7 +20,6 @@ package org.geoframe.whetgeo1d.core.surfaceproperties;
 
 import org.geoframe.whetgeo1d.core.surfaceproperties.albedo.SurfaceAlbedoConstant;
 import org.geoframe.whetgeo1d.core.surfaceproperties.albedo.SurfaceAlbedoVanBavelHillel;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 /**
  * Interface for the evaluation of the surface albedo.
@@ -31,10 +30,6 @@ import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 public interface ISurfaceAlbedo {
 	enum SurfaceAlbedoModel {
 		CONSTANT, VAN_BAVEL_HILLEL;
-
-		public static SurfaceAlbedoModel fromString(String value) {
-			return EnumUtils.fromString(SurfaceAlbedoModel.class, value);
-		}
 	}
 
 	double evaluate(double waterContent, double par1);

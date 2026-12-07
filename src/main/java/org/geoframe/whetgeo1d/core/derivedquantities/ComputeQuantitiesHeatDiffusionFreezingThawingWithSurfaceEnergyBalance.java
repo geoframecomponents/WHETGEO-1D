@@ -25,11 +25,14 @@ import java.util.List;
 import org.geoframe.closureequation.closureequation.ClosureEquation;
 import org.geoframe.closureequation.closureequation.Parameters;
 import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquation;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.closureequation.interfaceconductivity.InterfaceConductivity;
 import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
@@ -43,7 +46,6 @@ import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceEmissivity;
 import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceEmissivity.SurfaceEmissivityModel;
 import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceWaterVaporResistance;
 import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceWaterVaporResistance.SurfaceWaterVaporResistanceModel;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 import oms3.annotations.Author;
 import oms3.annotations.Bibliography;
@@ -71,9 +73,6 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawingWithSurfaceEnergyBalan
 	@Description("List containing the closure equations")
 	private List<ClosureEquation> soilFreezingCharacteristicCurve;
 
-	@Description("Factory for the closure equations")
-	private SoilWaterRetentionCurveFactory soilFreezingCharacteristicCurveFactory;
-
 	@Description("List containig the objects that describes the state equations of the problem")
 	private List<EquationState> equationState;
 
@@ -82,11 +81,9 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawingWithSurfaceEnergyBalan
 
 	@Description("Object dealing with the thermal conductivity model")
 	private List<ConductivityEquation> thermalConductivity;
-	private ConductivityEquationFactory conductivityEquationFactory;
 
 	@Description("This object compute the interface thermal conductivity accordingly with the prescribed method.")
 	private InterfaceConductivity interfaceConductivity;
-	private SimpleInterfaceConductivityFactory interfaceConductivityFactory;
 
 	@Description("This object evaluate the surface albedo.")
 	private ISurfaceAlbedo surfaceAlbedoModel;
@@ -101,49 +98,45 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawingWithSurfaceEnergyBalan
 	private ISurfaceWaterVaporResistance surfaceWaterVaporResistanceModel;
 	private DiffusionBoundaryConditionType bottomBCType;
 
-	public ComputeQuantitiesHeatDiffusionFreezingThawingWithSurfaceEnergyBalance(String[] typeClosureEquation,
-			String[] typeEquationState, String[] typeThermalConductivity, String interfaceHydraulicConductivityModel,
-			DiffusionBoundaryConditionType bottomBCType, String surfaceAlbedoType, String surfaceEmissivityType,
-			String surfaceAereodynamicResistanceType, String surfaceWaterVaporResistanceType,
+	public ComputeQuantitiesHeatDiffusionFreezingThawingWithSurfaceEnergyBalance(SWRC_MODEL[] closureEquationModel,
+			StateEquationModel[] equationStateModel, CE_MODEL[] thermalConductivityModel, SIC_TYPE interfaceConductivityType,
+			DiffusionBoundaryConditionType bottomBCType, SurfaceAlbedoModel surfaceAlbedoType, SurfaceEmissivityModel surfaceEmissivityType,
+			SurfaceAereodynamicResistanceType surfaceAereodynamicResistanceType, SurfaceWaterVaporResistanceModel surfaceWaterVaporResistanceType,
 			WGProblemQuantities variables, WGGeometry geometry, Parameters parameters) {
 
 		this.variables = variables;
 		this.geometry = geometry;
 		this.parameters = parameters;
 
-		soilFreezingCharacteristicCurveFactory = new SoilWaterRetentionCurveFactory();
-
 		soilFreezingCharacteristicCurve = new ArrayList<ClosureEquation>();
-		for (int i = 0; i < typeClosureEquation.length; i++) {
-			soilFreezingCharacteristicCurve.add(soilFreezingCharacteristicCurveFactory.create(typeClosureEquation[i], parameters));
+		for (int i = 0; i < closureEquationModel.length; i++) {
+			soilFreezingCharacteristicCurve.add(SoilWaterRetentionCurveFactory.create(closureEquationModel[i], parameters));
 		}
 
 		equationStateFactory = new EquationStateFactory();
 
 		equationState = new ArrayList<EquationState>();
-		for (int i = 0; i < typeEquationState.length; i++) {
+		for (int i = 0; i < equationStateModel.length; i++) {
 			equationState.add(
-					equationStateFactory.create(EnumUtils.fromString(StateEquationModel.class, typeEquationState[i]),
+					equationStateFactory.create(equationStateModel[i],
 							soilFreezingCharacteristicCurve.get(i), geometry, variables));
 		}
 
-		conductivityEquationFactory = new ConductivityEquationFactory();
 		thermalConductivity = new ArrayList<ConductivityEquation>();
-		for (int i = 0; i < typeThermalConductivity.length; i++) {
-			thermalConductivity.add(conductivityEquationFactory.create(typeThermalConductivity[i],
+		for (int i = 0; i < thermalConductivityModel.length; i++) {
+			thermalConductivity.add(ConductivityEquationFactory.create(thermalConductivityModel[i],
 					soilFreezingCharacteristicCurve.get(i)));
 		}
 
-		interfaceConductivityFactory = new SimpleInterfaceConductivityFactory();
-		interfaceConductivity = interfaceConductivityFactory
-				.createInterfaceConductivity(interfaceHydraulicConductivityModel);
+		interfaceConductivity = SimpleInterfaceConductivityFactory
+				.createInterfaceConductivity(interfaceConductivityType);
 
-		surfaceAlbedoModel = ISurfaceAlbedo.create(SurfaceAlbedoModel.fromString(surfaceAlbedoType));
-		surfaceEmissivityModel = ISurfaceEmissivity.create(SurfaceEmissivityModel.fromString(surfaceEmissivityType));
+		surfaceAlbedoModel = ISurfaceAlbedo.create(surfaceAlbedoType);
+		surfaceEmissivityModel = ISurfaceEmissivity.create(surfaceEmissivityType);
 		surfaceAereodynamicResistanceModel = ISurfaceAereodynamicResistance
-				.create(SurfaceAereodynamicResistanceType.fromString(surfaceAereodynamicResistanceType));
+				.create(surfaceAereodynamicResistanceType);
 		surfaceWaterVaporResistanceModel = ISurfaceWaterVaporResistance
-				.create(SurfaceWaterVaporResistanceModel.fromString(surfaceWaterVaporResistanceType));
+				.create(surfaceWaterVaporResistanceType);
 
 		this.bottomBCType = bottomBCType;
 

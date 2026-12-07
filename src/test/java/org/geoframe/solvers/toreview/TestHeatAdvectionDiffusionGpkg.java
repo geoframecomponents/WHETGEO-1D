@@ -24,6 +24,11 @@ import java.nio.file.Path;
 import java.util.Date;
 import java.util.Map;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
@@ -87,16 +92,16 @@ public class TestHeatAdvectionDiffusionGpkg extends WGTestCase {
 		solver.betaSpecificStorage = inputsHandler.betaSS;
 		solver.inEquationStateID = inputsHandler.equationStateID;
 		solver.inParameterID = inputsHandler.parameterID;
-		solver.typeClosureEquation = new String[] { "Water depth", "Van Genuchten" };
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, SWRC_MODEL.VAN_GENUCHTEN };
 
-		solver.typeRichardsEquationState = new String[] { "Water depth", "Van Genuchten" };
-		solver.typeUHCModel = new String[] { "", "Mualem Van Genuchten" };
-		solver.interfaceHydraulicConductivityModel = "max";
-		solver.typeUHCTemperatureModel = "notemperature";
+		solver.richardsEquationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.VAN_GENUCHTEN };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { null, CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
 
-		solver.typeInternalEnergyEquationState = new String[] { "Water heat capacity", "SoilHeatCapacity" };
-		solver.typeThermalConductivity = new String[] { "Water", "Cosenza" };
-		solver.interfaceThermalConductivityModel = "max";
+		solver.internalEnergyEquationStateModel = new StateEquationModel[] { StateEquationModel.WATER_HEAT_CAPACITY, StateEquationModel.SOIL_HEAT_CAPACITY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.WATER_THERMAL_CONDUCTIVITY, CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.topRichardsBCType = topRichardsBC;
 		solver.bottomRichardsBCType = bottomRichardsBC;
 		solver.topInternalEnergyBCType = topInternalEnergyBC;

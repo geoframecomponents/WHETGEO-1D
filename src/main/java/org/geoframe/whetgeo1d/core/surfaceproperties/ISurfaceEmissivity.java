@@ -20,7 +20,6 @@ package org.geoframe.whetgeo1d.core.surfaceproperties;
 
 import org.geoframe.whetgeo1d.core.surfaceproperties.emissivity.SurfaceEmissivityConstant;
 import org.geoframe.whetgeo1d.core.surfaceproperties.emissivity.SurfaceEmissivityVanBavelHillel;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 /**
  * Interface for the evaluation of the surface emissivity.
@@ -31,10 +30,6 @@ import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 public interface ISurfaceEmissivity {
 	enum SurfaceEmissivityModel {
 		CONSTANT, VAN_BAVEL_HILLEL;
-		
-		public static SurfaceEmissivityModel fromString(String value) {
-	        return EnumUtils.fromString(SurfaceEmissivityModel.class, value);
-	    }
 	}
 
 	/**

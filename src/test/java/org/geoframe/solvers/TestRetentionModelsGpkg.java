@@ -25,6 +25,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.io.Whetgeo1DInputsBuilder;
@@ -67,7 +72,7 @@ public class TestRetentionModelsGpkg extends WGTestCase {
 	private static final double TOLERANCE = 1e-9;
 
 	public void testVanGenuchten() throws Exception {
-		double maxDiff = runAndCompare("Van Genuchten", "Mualem Van Genuchten", "2015-12-15 00:00", 1e-11,
+		double maxDiff = runAndCompare(SWRC_MODEL.VAN_GENUCHTEN, CE_MODEL.MUALEM_VAN_GENUCHTEN, "2015-12-15 00:00", 1e-11,
 				b -> b.parameterSet(set(0.36689, 0.05385, 5.40583E-5, "n", 2.54723, "alpha", 2.991))
 						.parameterSet(set(0.46291000000000004, 0.06707, 5.18521E-6, "n", 1.65275, "alpha", 0.445))
 						.parameterSet(set(0.48663999999999996, 0.13335, 9.73284E-7, "n", 1.34174, "alpha", 0.846))
@@ -77,7 +82,7 @@ public class TestRetentionModelsGpkg extends WGTestCase {
 	}
 
 	public void testBrooksCorey() throws Exception {
-		double maxDiff = runAndCompare("Brooks Corey", "Mualem Brooks Corey", "2015-12-15 00:00", 1e-11,
+		double maxDiff = runAndCompare(SWRC_MODEL.BROOKS_COREY, CE_MODEL.MUALEM_BROOKS_COREY, "2015-12-15 00:00", 1e-11,
 				b -> b.parameterSet(set(0.36689, 0.05385, 5.40583E-5, "n", 2.54723, "psiD", -0.33399999999999996))
 						.parameterSet(set(0.46291000000000004, 0.06707, 5.18521E-6, "n", 1.65275, "psiD", -2.247))
 						.parameterSet(set(0.48663999999999996, 0.13335, 9.73284E-7, "n", 1.34174, "psiD",
@@ -145,7 +150,7 @@ public class TestRetentionModelsGpkg extends WGTestCase {
 	 * Build the column with the given soil, run it and return the largest absolute
 	 * difference of psi [m] from the historical run, over every cell and step.
 	 */
-	private double runAndCompare(String model, String conductivityModel, String endDate, double newtonTolerance,
+	private double runAndCompare(SWRC_MODEL model, CE_MODEL conductivityModel, String endDate, double newtonTolerance,
 			Consumer<Whetgeo1DInputsBuilder> soil, String checkFile) throws Exception {
 		String startDate = "2015-01-15 00:00";
 		String inputsPath = buildColumn(soil);
@@ -178,11 +183,11 @@ public class TestRetentionModelsGpkg extends WGTestCase {
 		solver.beta0 = -766.45;
 		solver.referenceTemperatureSWRC = 278.15;
 		solver.maxPonding = 0.0;
-		solver.typeClosureEquation = new String[] { "Water Depth", model };
-		solver.typeEquationState = new String[] { "Water Depth", model };
-		solver.typeUHCModel = new String[] { "", conductivityModel };
-		solver.typeUHCTemperatureModel = "notemperature";
-		solver.interfaceHydraulicConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, model };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.valueOf(model.name()) };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { null, conductivityModel };
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
 		solver.topBCType = RichardsBoundaryConditionType.TOP_COUPLED;
 		solver.bottomBCType = RichardsBoundaryConditionType.BOTTOM_FREE_DRAINAGE;
 		solver.delta = 0;

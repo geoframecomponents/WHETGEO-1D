@@ -19,7 +19,6 @@
 package org.geoframe.whetgeo1d.core.surfaceproperties;
 
 import org.geoframe.whetgeo1d.core.surfaceproperties.aerodynamicresistance.SurfaceAereodynamicResistanceNeutralCondition;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 /**
  * Evaluate the aerodynamic resistance
@@ -30,10 +29,6 @@ import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 public interface ISurfaceAereodynamicResistance {
 	enum SurfaceAereodynamicResistanceType {
 		NeutralCondition;
-		
-		public static SurfaceAereodynamicResistanceType fromString(String value) {
-	        return EnumUtils.fromString(SurfaceAereodynamicResistanceType.class, value);
-	    }
 	}
 
 	double constantVonKarman = 0.4;

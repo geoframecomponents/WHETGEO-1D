@@ -23,6 +23,15 @@ import java.io.File;
 import java.nio.file.Files;
 import java.util.HashMap;
 
+import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAlbedo.SurfaceAlbedoModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceEmissivity.SurfaceEmissivityModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAereodynamicResistance.SurfaceAereodynamicResistanceType;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.solvers.HeatAdvectionDiffusionSolverWithSurfaceEnergyBalance1D;
@@ -66,7 +75,7 @@ public class TestHeatAdvectionDiffusionSurfaceEnergyBalance extends WGTestCase{
 		
 		//Solute boundary conditions
 //		String topSoluteBC = "Top dirichlet";
-		String bottomSoluteBC = "Bottom No Gradient";
+		DiffusionBoundaryConditionType bottomSoluteBC = DiffusionBoundaryConditionType.BOTTOM_NO_GRADIENT;
 		
 		//Richards boundary conditions
 		var topRichardsBC = RichardsBoundaryConditionType.TOP_COUPLED;
@@ -142,24 +151,24 @@ public class TestHeatAdvectionDiffusionSurfaceEnergyBalance extends WGTestCase{
 		solver.surfaceZeroHeightDisplacement = 0.0;
 		solver.inEquationStateID = readNetCDF.equationStateID;
 		solver.inParameterID = readNetCDF.parameterID;
-		solver.typeClosureEquation = new String[] {"Water depth", "Van Genuchten"};
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, SWRC_MODEL.VAN_GENUCHTEN };
 		
-		solver.typeRichardsEquationState = new String[] {"Water depth", "Van Genuchten"};
-		solver.typeUHCModel = new String[] {"", "Mualem Van Genuchten"};
-		solver.interfaceHydraulicConductivityModel = "Max";
-		solver.typeUHCTemperatureModel = "notemperature";
+		solver.richardsEquationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.VAN_GENUCHTEN };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { null, CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
 		
 		solver.maxPonding = 0;
 		
-		solver.typeInternalEnergyEquationState = new String[] {"Water heat capacity", "SoilHeatCapacity"};
-		solver.typeThermalConductivity = new String[] {"Water", "Cosenza"};
-		solver.interfaceThermalConductivityModel = "max";
+		solver.internalEnergyEquationStateModel = new StateEquationModel[] { StateEquationModel.WATER_HEAT_CAPACITY, StateEquationModel.SOIL_HEAT_CAPACITY };
+		solver.thermalConductivityModel = new CE_MODEL[] { CE_MODEL.WATER_THERMAL_CONDUCTIVITY, CE_MODEL.SOIL_THERMAL_CONDUCTIVITY_COSENZA };
+		solver.interfaceThermalConductivityType = SIC_TYPE.MAX;
 		solver.topRichardsBCType = topRichardsBC;
 		solver.bottomRichardsBCType = bottomRichardsBC;
 		solver.bottomInternalEnergyBCType = bottomSoluteBC;
-		solver.surfaceAlbedoType = "Constant";
-		solver.surfaceEmissivityType = "Constant";
-		solver.surfaceAereodynamicResistanceType = "NeutralCondition";
+		solver.surfaceAlbedoType = SurfaceAlbedoModel.CONSTANT;
+		solver.surfaceEmissivityType = SurfaceEmissivityModel.CONSTANT;
+		solver.surfaceAereodynamicResistanceType = SurfaceAereodynamicResistanceType.NeutralCondition;
 		solver.tTimeStep = 3600;
 		solver.timeDelta = 3600;
 		solver.newtonTolerance = Math.pow(10,-12);

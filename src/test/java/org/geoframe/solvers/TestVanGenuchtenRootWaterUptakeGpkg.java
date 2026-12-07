@@ -23,6 +23,11 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo.WGTestCase;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.io.Whetgeo1DInputsHandler;
@@ -105,11 +110,11 @@ public class TestVanGenuchtenRootWaterUptakeGpkg extends WGTestCase {
 		solver.beta0 = -766.45;
 		solver.referenceTemperatureSWRC = 278.15;
 		solver.maxPonding = 0.0;
-		solver.typeClosureEquation = new String[] { "Water Depth", "Van Genuchten" };
-		solver.typeEquationState = new String[] { "Water Depth", "Van Genuchten" };
-		solver.typeUHCModel = new String[] { "", "Mualem Van Genuchten" };
-		solver.typeUHCTemperatureModel = "notemperature";
-		solver.interfaceHydraulicConductivityModel = "max";
+		solver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, SWRC_MODEL.VAN_GENUCHTEN };
+		solver.equationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.VAN_GENUCHTEN };
+		solver.hydraulicConductivityModel = new CE_MODEL[] { null, CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		solver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE;
+		solver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
 		solver.topBCType = topBC;
 		solver.bottomBCType = bottomBC;
 		solver.delta = 0;

@@ -22,6 +22,11 @@ package org.geoframe.solvers.untested;
 import java.net.URISyntaxException;
 import java.util.HashMap;
 
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
 import org.geoframe.whetgeo1d.solvers.RichardsSolver1D;
 import org.hortonmachine.gears.io.geoframe.ReadNetCDFRichardsGrid1D;
@@ -102,12 +107,12 @@ public class TestLysWHETGEO {
 		R1DSolver.inParameterID = readNetCDF.parameterID;
 		
 
-		R1DSolver.typeClosureEquation = new String[] {"Water Depth", "Van Genuchten"};
-		R1DSolver.typeEquationState = new String[] {"Water Depth", "Van Genuchten"};
+		R1DSolver.closureEquationModel = new SWRC_MODEL[] { SWRC_MODEL.WATER_DEPTH, SWRC_MODEL.VAN_GENUCHTEN };
+		R1DSolver.equationStateModel = new StateEquationModel[] { StateEquationModel.WATER_DEPTH, StateEquationModel.VAN_GENUCHTEN };
 		
-		R1DSolver.typeUHCModel = new String[] {"", "Mualem Van Genuchten"};
-		R1DSolver.typeUHCTemperatureModel = "notemperature"; //"Ronan1998";
-		R1DSolver.interfaceHydraulicConductivityModel = "max";
+		R1DSolver.hydraulicConductivityModel = new CE_MODEL[] { null, CE_MODEL.MUALEM_VAN_GENUCHTEN };
+		R1DSolver.hydraulicConductivityTemperatureModel = UHC_TEMPERATURE_MODEL.NOTEMPERATURE; //"Ronan1998";
+		R1DSolver.interfaceHydraulicConductivityType = SIC_TYPE.MAX;
 		
 		R1DSolver.topBCType = topBC;
 		R1DSolver.bottomBCType = bottomBC;

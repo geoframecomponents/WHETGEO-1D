@@ -25,16 +25,19 @@ import java.util.List;
 import org.geoframe.closureequation.closureequation.ClosureEquation;
 import org.geoframe.closureequation.closureequation.Parameters;
 import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquation;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.closureequation.interfaceconductivity.InterfaceConductivity;
 import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
 import org.geoframe.whetgeo1d.core.state.WGGeometry;
 import org.geoframe.whetgeo1d.core.state.WGProblemQuantities;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 import oms3.annotations.Author;
 import oms3.annotations.Bibliography;
@@ -64,10 +67,7 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawing {
 
 	@Description("List containing the closure equations")
 	private List<ClosureEquation> soilFreezingCharacteristicCurve;
-	
-	@Description("Factory for the closure equations")
-	private SoilWaterRetentionCurveFactory soilFreezingCharacteristicCurveFactory;
-	
+
 	@Description("List containig the objects that describes the state equations of the problem")
 	private List<EquationState> equationState;
 
@@ -76,46 +76,40 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawing {
 
 	@Description("Object dealing with the thermal conductivity model")
 	private List<ConductivityEquation> thermalConductivity;
-	private ConductivityEquationFactory conductivityEquationFactory;
 
 	@Description("This object compute the interface thermal conductivity accordingly with the prescribed method.")
 	private InterfaceConductivity interfaceConductivity;
-	private SimpleInterfaceConductivityFactory interfaceConductivityFactory;
 
-	private String topBCType;
-	private String bottomBCType;
+	private DiffusionBoundaryConditionType topBCType;
+	private DiffusionBoundaryConditionType bottomBCType;
 	
 	
-	public ComputeQuantitiesHeatDiffusionFreezingThawing(String[] typeClosureEquation, String[] typeEquationState, String[] typeThermalConductivity,
-			String interfaceHydraulicConductivityModel, String topBCType, String bottomBCType, WGProblemQuantities variables, WGGeometry geometry, Parameters parameters) {
-		
+	public ComputeQuantitiesHeatDiffusionFreezingThawing(SWRC_MODEL[] closureEquationModel, StateEquationModel[] equationStateModel, CE_MODEL[] thermalConductivityModel,
+			SIC_TYPE interfaceConductivityType, DiffusionBoundaryConditionType topBCType, DiffusionBoundaryConditionType bottomBCType, WGProblemQuantities variables, WGGeometry geometry, Parameters parameters) {
+
 		this.variables = variables;
 		this.geometry = geometry;
-		this.parameters = parameters;	
+		this.parameters = parameters;
 
-		soilFreezingCharacteristicCurveFactory = new SoilWaterRetentionCurveFactory();
-		
 		soilFreezingCharacteristicCurve = new ArrayList<ClosureEquation>();
-		for(int i=0; i<typeClosureEquation.length; i++) {
-			soilFreezingCharacteristicCurve.add(soilFreezingCharacteristicCurveFactory.create(typeClosureEquation[i], parameters));
+		for(int i=0; i<closureEquationModel.length; i++) {
+			soilFreezingCharacteristicCurve.add(SoilWaterRetentionCurveFactory.create(closureEquationModel[i], parameters));
 		}
 
 		equationStateFactory = new EquationStateFactory();
 
 		equationState = new ArrayList<EquationState>();
-		for(int i=0; i<typeEquationState.length; i++) {
-			equationState.add(equationStateFactory.create(EnumUtils.fromString(StateEquationModel.class, typeEquationState[i]), soilFreezingCharacteristicCurve.get(i),
+		for(int i=0; i<equationStateModel.length; i++) {
+			equationState.add(equationStateFactory.create(equationStateModel[i], soilFreezingCharacteristicCurve.get(i),
 					geometry, variables));
 		}
 
-		conductivityEquationFactory = new ConductivityEquationFactory();
 		thermalConductivity = new ArrayList<ConductivityEquation>();
-		for(int i=0; i<typeThermalConductivity.length; i++) {
-			thermalConductivity.add(conductivityEquationFactory.create(typeThermalConductivity[i], soilFreezingCharacteristicCurve.get(i)));
+		for(int i=0; i<thermalConductivityModel.length; i++) {
+			thermalConductivity.add(ConductivityEquationFactory.create(thermalConductivityModel[i], soilFreezingCharacteristicCurve.get(i)));
 		}
-		
-		interfaceConductivityFactory = new SimpleInterfaceConductivityFactory();
-		interfaceConductivity = interfaceConductivityFactory.createInterfaceConductivity(interfaceHydraulicConductivityModel);
+
+		interfaceConductivity = SimpleInterfaceConductivityFactory.createInterfaceConductivity(interfaceConductivityType);
 
 		this.topBCType = topBCType;
 				
@@ -186,7 +180,7 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawing {
 		}			
 		
 		// bottom interface 
-		if(this.bottomBCType.equalsIgnoreCase("Bottom Dirichlet") || this.bottomBCType.equalsIgnoreCase("BottomDirichlet")){
+		if(this.bottomBCType == DiffusionBoundaryConditionType.BOTTOM_DIRICHLET){
 			variables.lambdasInterface[0] = thermalConductivity.get(variables.equationStateID[0]).k(variables.internalEnergyBottomBCValue, variables.waterSuctions[0], variables.parameterID[0], 0);
 		} else {
 			variables.lambdasInterface[0] = - 9999.0;
@@ -194,7 +188,7 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawing {
 		
 
 		// top interface
-		if(this.topBCType.equalsIgnoreCase("Top Dirichlet") || this.topBCType.equalsIgnoreCase("TopDirichlet")){
+		if(this.topBCType == DiffusionBoundaryConditionType.TOP_DIRICHLET){
 			variables.lambdasInterface[KMAX] = thermalConductivity.get(variables.equationStateID[KMAX-1]).k(variables.internalEnergyTopBCValue, variables.waterSuctions[KMAX-1], variables.parameterID[KMAX-1], KMAX-1); 
 		} else {
 			variables.lambdasInterface[KMAX] = -9999.0;
@@ -210,14 +204,14 @@ public class ComputeQuantitiesHeatDiffusionFreezingThawing {
 		}
 		
 		// bottom interface
-		if (this.bottomBCType.equalsIgnoreCase("Bottom Dirichlet") || this.bottomBCType.equalsIgnoreCase("BottomDirichlet")) {
+		if (this.bottomBCType == DiffusionBoundaryConditionType.BOTTOM_DIRICHLET) {
 			variables.conductionHeatFluxs[0] = -variables.lambdasInterface[0] * (variables.temperatures[0]-variables.internalEnergyBottomBCValue)/geometry.spaceDeltaZ[0];
 		} else {
 			variables.conductionHeatFluxs[0] = -variables.internalEnergyBottomBCValue;
 		}
 		
 		// top interface
-		if(this.topBCType.equalsIgnoreCase("Top Dirichlet") || this.topBCType.equalsIgnoreCase("TopDirichlet")){
+		if(this.topBCType == DiffusionBoundaryConditionType.TOP_DIRICHLET){
 			variables.conductionHeatFluxs[KMAX] = -variables.lambdasInterface[KMAX] * (variables.internalEnergyTopBCValue-variables.temperatures[KMAX-1])/geometry.spaceDeltaZ[KMAX];
 		} else {
 			variables.conductionHeatFluxs[KMAX] = -variables.internalEnergyTopBCValue;

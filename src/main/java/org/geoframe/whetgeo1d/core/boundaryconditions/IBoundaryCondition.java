@@ -29,7 +29,6 @@ import org.geoframe.whetgeo1d.core.boundaryconditions.richards.RichardsBottomBou
 import org.geoframe.whetgeo1d.core.boundaryconditions.richards.RichardsBottomBoundaryConditionNeumann;
 import org.geoframe.whetgeo1d.core.boundaryconditions.richards.RichardsTopBoundaryConditionDirichlet;
 import org.geoframe.whetgeo1d.core.boundaryconditions.richards.RichardsTopBoundaryConditionNeumann;
-import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 
 /**
  * The boundary condition interface.
@@ -44,19 +43,11 @@ import org.geoframe.whetgeo1d.core.utils.EnumUtils;
 public interface IBoundaryCondition {
 	enum DiffusionBoundaryConditionType {
 		TOP_DIRICHLET, TOP_NEUMANN, BOTTOM_DIRICHLET, BOTTOM_NEUMANN, BOTTOM_NO_GRADIENT;
-		
-		public static DiffusionBoundaryConditionType fromString(String value) {
-	        return EnumUtils.fromString(DiffusionBoundaryConditionType.class, value);
-	    }
 	}
 
 	enum RichardsBoundaryConditionType {
 		TOP_DIRICHLET, TOP_NEUMANN, TOP_COUPLED, BOTTOM_DIRICHLET, BOTTOM_IMPERVIOUS, BOTTOM_NEUMANN,
 		BOTTOM_FREE_DRAINAGE, BOTTOM_SEEPAGE;
-		
-		public static RichardsBoundaryConditionType fromString(String value) {
-	        return EnumUtils.fromString(RichardsBoundaryConditionType.class, value);
-	    }
 	}
 
 	/**

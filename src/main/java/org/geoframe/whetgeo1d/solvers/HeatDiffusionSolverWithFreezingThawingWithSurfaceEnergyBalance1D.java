@@ -30,6 +30,14 @@ import java.util.List;
 import java.util.Map;
 
 import org.geoframe.closureequation.closureequation.Parameters;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAereodynamicResistance.SurfaceAereodynamicResistanceType;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceAlbedo.SurfaceAlbedoModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceEmissivity.SurfaceEmissivityModel;
+import org.geoframe.whetgeo1d.core.surfaceproperties.ISurfaceWaterVaporResistance.SurfaceWaterVaporResistanceModel;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
@@ -216,25 +224,21 @@ public class HeatDiffusionSolverWithFreezingThawingWithSurfaceEnergyBalance1D ex
 	 * - conductivity model
 	 * - interface conductivity model
 	 */
-	@Description("Closure equation models")
+	@Description("Closure equation model for the soil water retention curve. Use SWRC_MODEL enum.")
 	@In 
-	public String[] typeClosureEquation;
+	public SWRC_MODEL[] closureEquationModel;
 	
-	@Description("Equation state")
+	@Description("Equation state model. Use StateEquationModel enum.")
 	@In 
-	public String[] typeEquationState;
+	public StateEquationModel[] equationStateModel;
 
-	@Description("Thermal conductivity models")
+	@Description("Thermal conductivity model. Use CE_MODEL enum.")
 	@In 
-	public String[] typeThermalConductivity;
+	public CE_MODEL[] thermalConductivityModel;
 
-	@Description("Thermal conductivity at control volume interface can be evaluated as"
-			+ " the average of kappas[i] and kappas[i+1]"
-			+ " the maximum between kappas[i] and kappas[i+1]"
-			+ " the minimum between kappas[i] and kappas[i+1]"
-			+ " a weighted average of kappas[i] and kappas[i+1] where weights are dx[i] and dx[i+1]")
+	@Description("Method to compute the thermal conductivity at the control volume interfaces. Use SIC_TYPE enum.")
 	@In
-	public String interfaceThermalConductivityModel;
+	public SIC_TYPE interfaceThermalConductivityType;
 
 
 	/*
@@ -349,19 +353,19 @@ public class HeatDiffusionSolverWithFreezingThawingWithSurfaceEnergyBalance1D ex
 	
 	@Description("")
 	@In 
-	public String surfaceAlbedoType;
+	public SurfaceAlbedoModel surfaceAlbedoType;
 	
 	@Description("")
 	@In 
-	public String surfaceEmissivityType;
+	public SurfaceEmissivityModel surfaceEmissivityType;
 	
 	@Description("")
 	@In 
-	public String surfaceAereodynamicResistanceType;
+	public SurfaceAereodynamicResistanceType surfaceAereodynamicResistanceType;
 	
 	@Description("")
 	@In 
-	public String surfaceWaterVaporResistanceType;
+	public SurfaceWaterVaporResistanceModel surfaceWaterVaporResistanceType;
 
 	@Description("")
 	@In
@@ -517,7 +521,7 @@ public class HeatDiffusionSolverWithFreezingThawingWithSurfaceEnergyBalance1D ex
 					thetaS, thetaR, soilParticlesDensity, specificThermalCapacitySoilParticles, thermalConductivitySoilParticles,
 					meltingTemperature, par1SWRC, par2SWRC, par3SWRC, par4SWRC, par5SWRC, ks, alphaSpecificStorage, betaSpecificStorage);
 
-			computeQuantities = new ComputeQuantitiesHeatDiffusionFreezingThawingWithSurfaceEnergyBalance(typeClosureEquation, typeEquationState, typeThermalConductivity, interfaceThermalConductivityModel, bottomBCType,
+			computeQuantities = new ComputeQuantitiesHeatDiffusionFreezingThawingWithSurfaceEnergyBalance(closureEquationModel, equationStateModel, thermalConductivityModel, interfaceThermalConductivityType, bottomBCType,
 					surfaceAlbedoType, surfaceEmissivityType, surfaceAereodynamicResistanceType, surfaceWaterVaporResistanceType, variables, geometry, parameters);
 			
 			outputToBuffer = new ArrayList<double[]>();

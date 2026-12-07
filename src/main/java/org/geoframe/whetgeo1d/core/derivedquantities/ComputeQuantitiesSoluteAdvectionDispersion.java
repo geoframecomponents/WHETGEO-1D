@@ -25,11 +25,13 @@ import java.util.List;
 import org.geoframe.closureequation.closureequation.ClosureEquation;
 import org.geoframe.closureequation.closureequation.Parameters;
 import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
 import org.geoframe.closureequation.conductivitymodel.ConductivityEquation;
-import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory;
 import org.geoframe.closureequation.equationstate.EquationState;
 import org.geoframe.closureequation.interfaceconductivity.InterfaceConductivity;
 import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
+import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory;
 import org.geoframe.whetgeo1d.core.state.WGGeometry;
 import org.geoframe.whetgeo1d.core.state.WGProblemQuantities;
@@ -60,9 +62,6 @@ public class ComputeQuantitiesSoluteAdvectionDispersion {
 	@Description("List containing the closure equations")
 	private List<ClosureEquation> soilWaterRetentionCurve;
 
-	@Description("Factory for the closure equations")
-	private SoilWaterRetentionCurveFactory soilWaterRetentionCurveFactory;
-
 	@Description("List containig the objects that describes the state equations of the problem")
 	private List<EquationState> equationState;
 
@@ -71,7 +70,6 @@ public class ComputeQuantitiesSoluteAdvectionDispersion {
 
 	@Description("Object dealing with the thermal conductivity model")
 	private List<ConductivityEquation> thermalConductivity;
-	private ConductivityEquationFactory conductivityEquationFactory;
 
 	/*
 	 * @Description("This object compute the interface thermal conductivity accordingly with the prescribed method."
@@ -81,32 +79,28 @@ public class ComputeQuantitiesSoluteAdvectionDispersion {
 
 	@Description("This object compute the interface thermal conductivity accordingly with the prescribed method.")
 	private InterfaceConductivity interfaceDispersion;
-	private SimpleInterfaceConductivityFactory interfaceDispersionFactory;
 
-	private String topBCType;
-	private String bottomBCType;
+	private DiffusionBoundaryConditionType topBCType;
+	private DiffusionBoundaryConditionType bottomBCType;
 
 //	private double tmp;
 
-	public ComputeQuantitiesSoluteAdvectionDispersion(String[] typeClosureEquation, String interfaceDispersionModel,
-			String topBCType, String bottomBCType, WGProblemQuantities variables, WGGeometry geometry,
+	public ComputeQuantitiesSoluteAdvectionDispersion(SWRC_MODEL[] closureEquationModel, SIC_TYPE interfaceDispersionType,
+			DiffusionBoundaryConditionType topBCType, DiffusionBoundaryConditionType bottomBCType, WGProblemQuantities variables, WGGeometry geometry,
 			Parameters parameters) {
 
 		this.variables = variables;
 		this.geometry = geometry;
 		this.parameters = parameters;
 
-		soilWaterRetentionCurveFactory = new SoilWaterRetentionCurveFactory();
-
 		soilWaterRetentionCurve = new ArrayList<ClosureEquation>();
-		for (int i = 0; i < typeClosureEquation.length; i++) {
-			soilWaterRetentionCurve.add(soilWaterRetentionCurveFactory.create(typeClosureEquation[i], parameters));
+		for (int i = 0; i < closureEquationModel.length; i++) {
+			soilWaterRetentionCurve.add(SoilWaterRetentionCurveFactory.create(closureEquationModel[i], parameters));
 		}
 
 		equationStateFactory = new EquationStateFactory();
 
-		interfaceDispersionFactory = new SimpleInterfaceConductivityFactory();
-		interfaceDispersion = interfaceDispersionFactory.createInterfaceConductivity(interfaceDispersionModel);
+		interfaceDispersion = SimpleInterfaceConductivityFactory.createInterfaceConductivity(interfaceDispersionType);
 
 		this.topBCType = topBCType;
 		this.bottomBCType = bottomBCType;
@@ -234,8 +228,7 @@ public class ComputeQuantitiesSoluteAdvectionDispersion {
 		}
 
 		// bottom interface
-		if (this.bottomBCType.equalsIgnoreCase("Bottom Dirichlet")
-				|| this.bottomBCType.equalsIgnoreCase("BottomDirichlet")) {
+		if (this.bottomBCType == DiffusionBoundaryConditionType.BOTTOM_DIRICHLET) {
 			variables.dispersionSoluteFluxes[0] = -variables.dispersionFactors[0]
 					* (variables.concentrations[0] - variables.soluteBottomBCValue) / geometry.spaceDeltaZ[0];
 		} else {
@@ -243,7 +236,7 @@ public class ComputeQuantitiesSoluteAdvectionDispersion {
 		}
 
 		// top interface
-		if (this.topBCType.equalsIgnoreCase("Top Dirichlet") || this.topBCType.equalsIgnoreCase("TopDirichlet")) {
+		if (this.topBCType == DiffusionBoundaryConditionType.TOP_DIRICHLET) {
 			variables.dispersionSoluteFluxes[KMAX] = -variables.dispersionFactors[KMAX]
 					* (variables.soluteTopBCValue - variables.concentrations[KMAX - 1]) / geometry.spaceDeltaZ[KMAX];
 		} else {

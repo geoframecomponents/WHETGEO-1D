@@ -23,6 +23,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 import org.geoframe.closureequation.closureequation.Parameters;
+import org.geoframe.whetgeo1d.core.equationstate.EquationStateFactory.StateEquationModel;
+import org.geoframe.closureequation.closureequation.SoilWaterRetentionCurveFactory.SWRC_MODEL;
+import org.geoframe.closureequation.conductivitymodel.ConductivityEquationFactory.CE_MODEL;
+import org.geoframe.closureequation.conductivitymodel.UnsaturatedHydraulicConductivityTemperatureFactory.UHC_TEMPERATURE_MODEL;
+import org.geoframe.closureequation.interfaceconductivity.SimpleInterfaceConductivityFactory.SIC_TYPE;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.DiffusionBoundaryConditionType;
 import org.geoframe.whetgeo1d.core.boundaryconditions.IBoundaryCondition.RichardsBoundaryConditionType;
@@ -144,37 +149,29 @@ public class RichardsConservativeSoluteADESolver1D extends HMModel {
 
 	// Richards equation
 
-	@Description("It is possibile to chose between 3 different models to compute "
-			+ "the soil hydraulic properties: Van Genuchten; Brooks and Corey; Kosugi unimodal")
+	@Description("Closure equation model for the soil water retention curve. Use SWRC_MODEL enum.")
 	@In
-	public String[] typeClosureEquation;
+	public SWRC_MODEL[] closureEquationModel;
 
-	@Description("It is possibile to chose between 3 different models to compute "
-			+ "the soil hydraulic properties: Van Genuchten; Brooks and Corey; Kosugi unimodal")
+	@Description("Equation state model of the Richards equation. Use StateEquationModel enum.")
 	@In
-	public String[] typeRichardsEquationState;
+	public StateEquationModel[] richardsEquationStateModel;
 
-	@Description("It is possible to choose among these models:" + "Mualem Van Genuchten, Mualem Brooks Corey, ....")
+	@Description("Unsaturated hydraulic conductivity model. Use CE_MODEL enum.")
 	@In
-	public String[] typeUHCModel;
+	public CE_MODEL[] hydraulicConductivityModel;
 
-	@Description("It is possible to choose among these models:" + "notemperature, ....")
+	@Description("Temperature dependence model of the unsaturated hydraulic conductivity. Use UHC_TEMPERATURE_MODEL enum.")
 	@In
-	public String typeUHCTemperatureModel;
+	public UHC_TEMPERATURE_MODEL hydraulicConductivityTemperatureModel;
 
-	@Description("Hydraulic conductivity at control volume interface can be evaluated as"
-			+ " the average of kappas[i] and kappas[i+1]" + " the maximum between kappas[i] and kappas[i+1]"
-			+ " the minimum between kappas[i] and kappas[i+1]"
-			+ " a weighted average of kappas[i] and kappas[i+1] where weights are dx[i] and dx[i+1]")
+	@Description("Method to compute the hydraulic conductivity at the control volume interfaces. Use SIC_TYPE enum.")
 	@In
-	public String interfaceHydraulicConductivityModel;
+	public SIC_TYPE interfaceHydraulicConductivityType;
 
-	@Description("Dispersion Coefficient at control volume interface can be evaluated as"
-			+ " the average of kappas[i] and kappas[i+1]" + " the maximum between kappas[i] and kappas[i+1]"
-			+ " the minimum between kappas[i] and kappas[i+1]"
-			+ " a weighted average of kappas[i] and kappas[i+1] where weights are dx[i] and dx[i+1]")
+	@Description("Method to compute the dispersion at the control volume interfaces. Use SIC_TYPE enum.")
 	@In
-	public String interfaceDispersionModel;
+	public SIC_TYPE interfaceDispersionType;
 
 	/*
 	 * INITIAL CONDITION
@@ -289,7 +286,7 @@ public class RichardsConservativeSoluteADESolver1D extends HMModel {
 			+ "of boundary condition at the top of the domain: " + "- Dirichlet boundary condition --> Top Dirichlet"
 			+ "- Neumann boundary condition --> Top Neumann")
 	@In
-	public String topSoluteBCType;
+	public DiffusionBoundaryConditionType topSoluteBCType;
 
 	@Description("The HashMap with the time series of the boundary condition at the bottom of soil column")
 	@In
@@ -300,7 +297,7 @@ public class RichardsConservativeSoluteADESolver1D extends HMModel {
 			+ "of boundary condition at the bottom of the domain: "
 			+ "- Dirichlet boundary condition --> Bottom Dirichlet" + "- Neumann boundary condition --> Bottom Neumann")
 	@In
-	public String bottomSoluteBCType;
+	public DiffusionBoundaryConditionType bottomSoluteBCType;
 
 	@Description("")
 	@In
@@ -372,12 +369,12 @@ public class RichardsConservativeSoluteADESolver1D extends HMModel {
 
 			variables.seepageCoefficient = seepageCoefficient;
 
-			computeQuantitiesRichards = new ComputeQuantitiesRichards(typeClosureEquation, typeRichardsEquationState,
-					typeUHCModel, typeUHCTemperatureModel, interfaceHydraulicConductivityModel, topRichardsBCType,
+			computeQuantitiesRichards = new ComputeQuantitiesRichards(closureEquationModel, richardsEquationStateModel,
+					hydraulicConductivityModel, hydraulicConductivityTemperatureModel, interfaceHydraulicConductivityType, topRichardsBCType,
 					bottomRichardsBCType, variables, geometry, parameters);
 
 			computeQuantitiesSoluteAdvectionDispersion = new ComputeQuantitiesSoluteAdvectionDispersion(
-					typeClosureEquation, interfaceDispersionModel, topSoluteBCType, bottomSoluteBCType, variables,
+					closureEquationModel, interfaceDispersionType, topSoluteBCType, bottomSoluteBCType, variables,
 					geometry, parameters);
 
 			outputToBuffer = new ArrayList<double[]>();
@@ -393,9 +390,9 @@ public class RichardsConservativeSoluteADESolver1D extends HMModel {
 					richardsEquationState);
 
 			topSoluteBoundaryCondition = IBoundaryCondition
-					.createDiffusionBoundaryCondition(DiffusionBoundaryConditionType.fromString(topSoluteBCType));
+					.createDiffusionBoundaryCondition(topSoluteBCType);
 			bottomSoluteBoundaryCondition = IBoundaryCondition
-					.createDiffusionBoundaryCondition(DiffusionBoundaryConditionType.fromString(bottomSoluteBCType));
+					.createDiffusionBoundaryCondition(bottomSoluteBCType);
 
 			advectionDispersionSolver = new AdvectionDiffusion1DKernel(topSoluteBoundaryCondition,
 					bottomSoluteBoundaryCondition, KMAX);
@@ -439,15 +436,14 @@ public class RichardsConservativeSoluteADESolver1D extends HMModel {
 		 */
 
 		variables.soluteTopBCValue = 0.0;
-		if (topSoluteBCType.equalsIgnoreCase("Top Neumann") || topSoluteBCType.equalsIgnoreCase("TopNeumann")) {
+		if (topSoluteBCType == DiffusionBoundaryConditionType.TOP_NEUMANN) {
 			variables.soluteTopBCValue = inSoluteTopBC.get(stationID)[0] / tTimeStep;
 		} else {
 			variables.soluteTopBCValue = inSoluteTopBC.get(stationID)[0];
 		}
 
 		variables.soluteBottomBCValue = 0.0;
-		if (bottomSoluteBCType.equalsIgnoreCase("Bottom Neumann")
-				|| bottomSoluteBCType.equalsIgnoreCase("BottomNeumann")) {
+		if (bottomSoluteBCType == DiffusionBoundaryConditionType.BOTTOM_NEUMANN) {
 			variables.soluteBottomBCValue = inSoluteBottomBC.get(stationID)[0] / tTimeStep;
 		} else {
 			variables.soluteBottomBCValue = inSoluteBottomBC.get(stationID)[0];
